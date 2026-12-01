@@ -20,12 +20,12 @@ import { Camera } from 'react-native-vision-camera';
 import { Lock } from 'phosphor-react-native';
 
 import { CameraControls } from '@/components/CameraControls';
-import { GhostOverlay } from '@/components/GhostOverlay';
+import { GhostOverlay, type OverlayTransformValues } from '@/components/GhostOverlay';
 import { GridOverlay } from '@/components/GridOverlay';
 import { TopToolbar } from '@/components/TopToolbar';
 import { useProCamera } from '@/hooks/useProCamera';
 import { colors, overlay as overlayTokens, radii, spacing, typography } from '@/theme';
-import type { CameraFacing, FlashMode } from '@/types/camera';
+import type { CameraFacing, FlashMode, OverlayTransform } from '@/types/camera';
 import type { RootStackParamList } from '@/types/navigation';
 
 type CameraScreenProps = NativeStackScreenProps<RootStackParamList, 'Camera'>;
@@ -49,6 +49,16 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const [bottomBarHeight, setBottomBarHeight] = useState(0);
 
   const opacity = useSharedValue<number>(overlayTokens.defaultOpacity);
+  const overlayTranslateX = useSharedValue(0);
+  const overlayTranslateY = useSharedValue(0);
+  const overlayScale = useSharedValue(1);
+  const overlayRotation = useSharedValue(0);
+  const overlayTransform: OverlayTransformValues = {
+    translateX: overlayTranslateX,
+    translateY: overlayTranslateY,
+    scale: overlayScale,
+    rotation: overlayRotation,
+  };
   const camera = useProCamera({
     facing,
     flash,
@@ -59,6 +69,16 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const zoomOrigin = useSharedValue(1);
   const { canRequestPermission, hasPermission, requestPermission } = camera;
 
+  const getOverlayTransform = useCallback(
+    (): OverlayTransform => ({
+      translateX: overlayTranslateX.value,
+      translateY: overlayTranslateY.value,
+      scale: overlayScale.value,
+      rotation: overlayRotation.value,
+    }),
+    [overlayRotation, overlayScale, overlayTranslateX, overlayTranslateY],
+  );
+
   useEffect(() => {
     if (isFocused && !hasPermission && canRequestPermission) {
       void requestPermission();
@@ -66,19 +86,29 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   }, [canRequestPermission, hasPermission, isFocused, requestPermission]);
 
   const handleCapture = useCallback(async () => {
+    const referenceTransform = getOverlayTransform();
+    const referenceMirrored = mirrored;
+
     try {
       const capture = await camera.capture();
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      navigation.navigate('Compare', { reference, capture });
+      navigation.navigate('Compare', {
+        reference,
+        capture,
+        referenceTransform,
+        referenceMirrored,
+      });
     } catch (cause) {
       Alert.alert(
         'Shot failed',
         cause instanceof Error ? cause.message : 'The camera did not return a photo.',
       );
     }
-  }, [camera, navigation, reference]);
+  }, [camera, getOverlayTransform, mirrored, navigation, reference]);
 
   const handleNativeCamera = useCallback(async () => {
+    const referenceTransform = getOverlayTransform();
+    const referenceMirrored = mirrored;
     setNativeCameraBusy(true);
 
     try {
@@ -104,6 +134,8 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           capturedAt: Date.now(),
           mirrored: facing === 'front',
         },
+        referenceTransform,
+        referenceMirrored,
       });
     } catch (cause) {
       Alert.alert(
@@ -113,7 +145,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
     } finally {
       setNativeCameraBusy(false);
     }
-  }, [facing, navigation, reference]);
+  }, [facing, getOverlayTransform, mirrored, navigation, reference]);
 
   const handleCycleFlash = useCallback(() => {
     setFlash((current) => {
@@ -173,6 +205,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
 
       <GhostOverlay
         source={{ uri: reference.uri }}
+        transform={overlayTransform}
         opacity={opacity}
         locked={locked}
         mirrored={mirrored}
@@ -192,7 +225,8 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           onBack={() => navigation.goBack()}
           gridEnabled={gridEnabled}
           onToggleGrid={() => setGridEnabled((current) => !current)}
-          hdrEnabled={hdrEnabled && camera.hdrSupport === 'supported'}
+          hdrEnabled={hdrEnabled}
+          hdrSessionEnabled={camera.sessionHdrEnabled}
           hdrSupported={camera.hdrSupport === 'supported'}
           onToggleHdr={() => setHdrEnabled((current) => !current)}
           onNativeCamera={handleNativeCamera}
