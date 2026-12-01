@@ -73,12 +73,15 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   }, [canRequestPermission, hasPermission, isFocused, requestPermission]);
 
   const handleCapture = useCallback(async () => {
+    const transformAtShutter = referenceTransform.value;
+    const mirroredAtShutter = mirrored;
+
     try {
       const photo = await camera.capture();
       const capture: ComparisonCapture = {
         ...photo,
-        referenceTransform: referenceTransform.value,
-        referenceMirrored: mirrored,
+        referenceTransform: transformAtShutter,
+        referenceMirrored: mirroredAtShutter,
       };
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       navigation.navigate('Compare', { reference, capture });
@@ -91,6 +94,8 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   }, [camera, mirrored, navigation, reference, referenceTransform]);
 
   const handleNativeCamera = useCallback(async () => {
+    const transformAtShutter = referenceTransform.value;
+    const mirroredAtShutter = mirrored;
     setNativeCameraBusy(true);
 
     try {
@@ -115,8 +120,8 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           height: asset.height,
           capturedAt: Date.now(),
           mirrored: facing === 'front',
-          referenceTransform: referenceTransform.value,
-          referenceMirrored: mirrored,
+          referenceTransform: transformAtShutter,
+          referenceMirrored: mirroredAtShutter,
         },
       });
     } catch (cause) {
@@ -208,10 +213,8 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           gridEnabled={gridEnabled}
           onToggleGrid={() => setGridEnabled((current) => !current)}
           hdrEnabled={camera.sessionHdrEnabled === true}
-          hdrPending={
-            camera.hdrSupport === 'supported' &&
-            (camera.sessionHdrEnabled === null || camera.sessionHdrEnabled !== hdrEnabled)
-          }
+          hdrRequested={hdrEnabled}
+          hdrPending={camera.hdrSupport === 'supported' && camera.sessionHdrEnabled === null}
           hdrSupported={camera.hdrSupport === 'supported'}
           onToggleHdr={() => setHdrEnabled((current) => !current)}
           onNativeCamera={handleNativeCamera}

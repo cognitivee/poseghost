@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import {
   CommonResolutions,
@@ -100,7 +100,18 @@ export function useProCamera({
   const [isReady, setIsReady] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sessionHdrEnabled, setSessionHdrEnabled] = useState<boolean | null>(null);
+  const [sessionHdrState, setSessionHdrState] = useState<{
+    device: CameraDevice | undefined;
+    requested: boolean;
+    isActive: boolean;
+    enabled: boolean;
+  } | null>(null);
+  const sessionHdrEnabled =
+    sessionHdrState?.device === device &&
+    sessionHdrState.requested === hdrEnabled &&
+    sessionHdrState.isActive === isActive
+      ? sessionHdrState.enabled
+      : null;
   const capturingRef = useRef(false);
 
   const hdrSupport: HdrSupport = device
@@ -135,13 +146,17 @@ export function useProCamera({
     setError(cause.message);
   }, []);
 
-  const handleSessionConfigSelected = useCallback((config: CameraSessionConfig) => {
-    setSessionHdrEnabled(config.isPhotoHDREnabled);
-  }, []);
-
-  useEffect(() => {
-    setSessionHdrEnabled(null);
-  }, [device, hdrEnabled, isActive]);
+  const handleSessionConfigSelected = useCallback(
+    (config: CameraSessionConfig) => {
+      setSessionHdrState({
+        device,
+        requested: hdrEnabled,
+        isActive,
+        enabled: config.isPhotoHDREnabled,
+      });
+    },
+    [device, hdrEnabled, isActive],
+  );
 
   const capture = useCallback(async (): Promise<Capture> => {
     if (!device) {

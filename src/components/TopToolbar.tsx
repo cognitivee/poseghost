@@ -9,6 +9,7 @@ interface TopToolbarProps {
   gridEnabled: boolean;
   onToggleGrid: () => void;
   hdrEnabled: boolean;
+  hdrRequested: boolean;
   hdrPending: boolean;
   hdrSupported: boolean;
   onToggleHdr: () => void;
@@ -21,6 +22,7 @@ export function TopToolbar({
   gridEnabled,
   onToggleGrid,
   hdrEnabled,
+  hdrRequested,
   hdrPending,
   hdrSupported,
   onToggleHdr,
@@ -39,11 +41,15 @@ export function TopToolbar({
           disabled={!hdrSupported}
           accessibilityRole="switch"
           accessibilityLabel={
-            hdrPending
-              ? 'Hardware HDR status pending'
-              : hdrActive
-                ? 'Hardware HDR is active'
-                : 'Hardware HDR is off'
+            !hdrSupported
+              ? 'Hardware HDR is unavailable'
+              : hdrPending
+                ? 'Hardware HDR status pending'
+                : hdrActive
+                  ? 'Hardware HDR is active'
+                  : hdrRequested
+                    ? 'Hardware HDR was requested but is not active'
+                    : 'Hardware HDR is off'
           }
           accessibilityState={{
             checked: hdrActive,
