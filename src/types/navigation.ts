@@ -1,9 +1,9 @@
-import type { Capture, ReferenceImage } from './media';
+import type { ComparisonCapture, ReferenceImage } from './media';
 
 export type RootStackParamList = {
   Import: undefined;
   Camera: { reference: ReferenceImage };
-  Compare: { reference: ReferenceImage; capture: Capture };
+  Compare: { reference: ReferenceImage; capture: ComparisonCapture };
 };
 
 export type RootScreenName = keyof RootStackParamList;
