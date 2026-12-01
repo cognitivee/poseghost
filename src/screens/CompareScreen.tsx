@@ -115,6 +115,8 @@ export function CompareScreen({ route, navigation }: CompareScreenProps) {
             <BeforeAfterSlider
               referenceUri={reference.uri}
               captureUri={capture.uri}
+              referenceTransform={capture.referenceTransform}
+              referenceMirrored={capture.referenceMirrored}
               width={frameWidth}
               height={frameHeight}
             />

@@ -149,7 +149,9 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(event) => {
           const step = event.nativeEvent.actionName === 'increment' ? 0.05 : -0.05;
-          commitPercent(Math.min(Math.max(opacity.get() + step, min), max));
+          const next = Math.min(Math.max(opacity.get() + step, min), max);
+          opacity.set(next);
+          commitPercent(next);
         }}
       >
         <View style={styles.track} />

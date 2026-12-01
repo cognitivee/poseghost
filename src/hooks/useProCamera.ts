@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import {
   CommonResolutions,
@@ -138,6 +138,10 @@ export function useProCamera({
   const handleSessionConfigSelected = useCallback((config: CameraSessionConfig) => {
     setSessionHdrEnabled(config.isPhotoHDREnabled);
   }, []);
+
+  useEffect(() => {
+    setSessionHdrEnabled(null);
+  }, [device, hdrEnabled, isActive]);
 
   const capture = useCallback(async (): Promise<Capture> => {
     if (!device) {
