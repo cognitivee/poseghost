@@ -2,156 +2,93 @@
 
 [English](README.md) · [Español](README.es.md) · [中文](README.zh.md) · [Português](README.pt.md)
 
-**Line yourself up with any photo, then take the shot.**
+An offline camera app that overlays a translucent reference image on top of your live camera preview so you can align poses and framing before taking a shot. Everything runs locally on your device—no accounts, no cloud, and no uploads.
 
-PoseGhost lays a reference image on top of your live camera as a translucent guide. Pick a pose you want to copy, nudge it until it matches the room, and shoot — you keep the photo, not the guess.
-
-No account. No upload. No cloud. The photos never leave your phone.
-
-[**Download the APK**](releases/poseghost-0.1.0-arm64-v8a.apk) · [All downloads](releases/)
+[**Download APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [All releases](releases/)
 
 ---
 
-## Install it on your phone
+## Installation & Usage
 
-1. Open the [APK link](releases/poseghost-0.1.0-arm64-v8a.apk) from your phone and download it.
-2. Android will warn about installing apps from this source — allow it for your browser or file manager.
-3. Open **PoseGhost** and grant camera and photo access.
+### Install on Android
+1. Download the [APK](releases/poseghost-0.1.0-arm64-v8a.apk) on your phone.
+2. Allow installation from unknown sources when prompted by your browser or file manager.
+3. Open **PoseGhost** and grant camera and storage permissions.
 
-That's it. It works offline from the first launch.
+**Requirements:** Android 7.0+, `arm64` CPU (~2019 or newer), ~47 MB free space.
 
-| | |
-| --- | --- |
-| Android | 7.0 or newer |
-| CPU | arm64 (any phone from roughly 2019 on) |
-| Size | ~47 MB |
-| Account | none |
+### How it works
+1. **Select a reference:** Pick an image from your gallery or use one of the four built-in pose silhouettes.
+2. **Align the overlay:** Drag to move, pinch to scale, and twist with two fingers to rotate. Use the **mirror** button when matching mirror selfies, or **reset** if the image goes off-screen.
+3. **Adjust visibility:** Lower the opacity slider (5%–95%) to see yourself behind the guide, then **lock** the overlay to prevent accidental drags and free up pinch-to-zoom for the camera.
+4. **Capture & compare:** Shoot at the sensor's maximum supported resolution (with flash, rule-of-thirds grid, front/back toggle, and hardware HDR if supported). Review the result with a before/after slider before saving or sharing.
 
-## How to use it
-
-1. **Pick a reference.** Choose a photo from your gallery, or start with one of the four sample silhouettes that ship with the app.
-2. **Place the ghost.** Drag to move it, pinch to scale it, twist with two fingers to rotate it. Tap the mirror button if you are copying a photo taken in a mirror.
-3. **Tune it down.** Lower the opacity until you can see yourself behind the guide, and lock the overlay when the framing is right.
-4. **Shoot.** The shutter captures at the largest resolution your sensor exposes. There is a flash cycle, a rule-of-thirds grid, front/back switching, and hardware HDR when your phone supports it.
-5. **Keep it.** Compare the reference and your capture with the before/after slider, save it to the gallery, share it, or go back and retake it.
-
-### Small things worth knowing
-
-- If a pose is too big or too small for the room, tap **reset** instead of fighting the pinch.
-- The **native camera** button hands the shot to your phone's own camera app, for devices whose camera pipeline the app cannot drive.
-- Locking the overlay frees the pinch gesture for the camera zoom.
-
-## What it does not do
-
-- No video, no RAW, no burst.
-- No cloud sync, no account, no analytics.
-- Nothing is uploaded. Ever.
+> **Tip:** If your device's camera pipeline has issues with the custom camera view, tap the **native camera** button in the top bar to delegate capture to your phone's default camera app.
 
 ---
 
-# For developers
+## Development
 
-## Stack
+### Tech Stack
+- **Framework:** Expo SDK 58, React Native 0.88 (New Architecture enabled)
+- **Camera:** `react-native-vision-camera` 5.2.5 + `react-native-vision-camera-worklets`
+- **Animations & Gestures:** `react-native-reanimated` 4.7, `react-native-gesture-handler` 3.3, `react-native-worklets` 0.13 (60 fps UI-thread transforms)
+- **Navigation & Media:** React Navigation 7 (native stack), `expo-image-picker`, `expo-media-library`, `expo-sharing`
+- **UI:** Custom dark theme (`StyleSheet` + tokens in `src/theme`), `phosphor-react-native`, Geist / Geist Mono fonts
 
-| Layer | Choice | Why |
-| --- | --- | --- |
-| Runtime | Expo SDK 58, React Native 0.88, New Architecture only | Managed native config through `expo prebuild`, no manual Gradle or Pod wiring |
-| Camera | `react-native-vision-camera` 5.2.5 + `react-native-vision-camera-worklets` | Nitro-based CameraX/AVFoundation bridge; the worklets package is required to animate `zoom` from Reanimated |
-| Gestures | `react-native-gesture-handler` 3.3, `react-native-reanimated` 4.7, `react-native-worklets` 0.13 | The overlay runs at 60 fps on the UI thread, no bridge hop per frame |
-| Navigation | React Navigation 7 native stack | Native transitions, Android back handling, typed route params |
-| Media | `expo-image-picker`, `expo-media-library`, `expo-sharing` | System picker and gallery, no custom storage layer |
-| Typography | Geist + Geist Mono via `expo-font` | Grotesk display with tabular mono for metadata |
-| Icons | `phosphor-react-native` (light) over `react-native-svg` | Hairline iconography instead of filled Material glyphs |
-| Styling | `StyleSheet` + semantic tokens in `src/theme` | Dark camera UI without a component kit: double-bezel surfaces, 3% film grain, staggered cubic-bezier entrances |
-
-## Features
-
-| Area | What it does |
-| --- | --- |
-| Reference import | System photo picker plus four bundled sample silhouettes, so a fresh clone is usable immediately |
-| Live overlay | `GhostOverlay`: pan, focal-point pinch zoom and two-finger rotation as simultaneous worklets |
-| Mirror | One-tap horizontal flip, animated as a card turn (`scaleX` timing) |
-| Lock | Disables every overlay gesture and lets the pinch fall through to the camera zoom |
-| Opacity | 5%–95% slider writing straight into a Reanimated shared value |
-| Camera | Max-resolution photo output, flash off/auto/on, front/back, rule-of-thirds grid |
-| HDR | `photoHDR` constraint applied only when the device advertises support |
-| Compare | Before/after reveal slider between the reference and the capture |
-| Export | Save to the system gallery or share through the system sheet |
-| Fallback | "Native camera" hands capture to the vendor camera app when CameraX/Camera2 misbehaves |
-
-## Architecture
+### Project Structure
 
 ```text
-App.tsx
-└── GestureHandlerRootView
-    └── SafeAreaProvider
-        └── NavigationContainer (dark theme)
-            └── Native Stack
-                ├── ImportScreen          pick a gallery photo or a bundled sample
-                ├── CameraScreen          live preview + ghost overlay + controls
-                └── CompareScreen         before/after slider, save, share
-
+App.tsx                        Root providers and Native Stack (Import -> Camera -> Compare)
 src/
-├── assets/samples.ts        typed registry of bundled poses (1080×1350 PNGs)
+├── assets/samples.ts          Bundled reference silhouettes (1080×1350 PNGs)
 ├── components/
-│   ├── BeforeAfterSlider    Reanimated clip driven by a pan gesture
-│   ├── Bezel                double-bezel card shell
-│   ├── CameraControls       shutter, opacity, flash, mirror, lock, reset, flip
-│   ├── GhostOverlay         pan + focal pinch + rotation, mirror/lock/reset
-│   ├── GridOverlay          rule-of-thirds guides
-│   ├── OpacitySlider        responder-driven slider, writes a shared value
-│   └── TopToolbar           back, HDR, grid, native-camera fallback
-├── hooks/useProCamera.ts    permissions, device + max resolution, HDR, capture
-├── screens/                 Import, Camera, Compare
-├── theme/                   palette, tokens, navigation theme
-└── types/                   navigation params, media and camera domain types
+│   ├── BeforeAfterSlider.tsx  Reanimated clip comparison slider
+│   ├── Bezel.tsx              Framed card container
+│   ├── CameraControls.tsx     Shutter, opacity, flash, mirror, lock, reset, camera flip
+│   ├── GhostOverlay.tsx       Simultaneous pan, focal pinch, and rotation worklets
+│   ├── GridOverlay.tsx        Rule-of-thirds guides
+│   ├── OpacitySlider.tsx      Overlay opacity control (5%–95%)
+│   └── TopToolbar.tsx         Back, HDR toggle, grid toggle, native-camera fallback
+├── hooks/useProCamera.ts      Permissions, max-resolution negotiation, HDR, photo capture
+├── screens/                   ImportScreen, CameraScreen, CompareScreen
+├── theme/                     Colors, spacing tokens, navigation theme
+└── types/                     Route params, media, and camera types
 ```
 
-### Data flow
-
-1. `ImportScreen` resolves a `ReferenceImage` (`uri`, `width`, `height`, `source`, `label`).
-2. `CameraScreen` hands it to `GhostOverlay` and keeps the transform in Reanimated shared values.
-3. `useProCamera` negotiates the largest photo resolution the device exposes, applies the HDR constraint when supported, and captures to a temp file.
-4. `CompareScreen` receives `{ reference, capture }` as typed route params and never mutates them.
-
-## Getting started
-
 ### Prerequisites
+**Expo Go is not supported** because `react-native-vision-camera` requires native modules.
 
-- Node.js 22+ (`.nvmrc` included)
-- A development build — **Expo Go will not work**, VisionCamera is a native module
-- Android: JDK 17–21, Android SDK 36, NDK `27.1.12297006`
-- iOS: Xcode 16+, CocoaPods, a physical device for camera testing
+- **Node.js:** 22+ (`.nvmrc` included)
+- **Android:** JDK 17–21, Android SDK 36, NDK `27.1.12297006`
+- **iOS:** Xcode 16+, CocoaPods, and a physical device
 
 ```bash
 sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
 ```
 
-### Install and run
+### Local Setup
 
 ```bash
 npm install
-npx expo prebuild        # generates android/ and ios/ with the right permissions
-npm run android          # build and install the dev client
-npm start                # Metro for the development build
+npx expo prebuild        # Generates android/ and ios/ native projects
+npm run android          # Builds and installs the dev client
+npm start                # Starts Metro bundler
 ```
-
-If you already built the app and only changed JavaScript, `npm start` plus the installed dev client is enough.
 
 ### Scripts
 
-| Command | Purpose |
+| Command | Description |
 | --- | --- |
-| `npm start` | Metro for the development build |
+| `npm start` | Start Metro for the development build |
 | `npm run android` / `npm run ios` | Compile and install the native app |
 | `npm run prebuild` | Regenerate native folders from `app.json` |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` | ESLint flat config |
-| `npm run assets` | Regenerate icons, grain and sample silhouettes (Python 3 + Pillow) |
+| `npm run typecheck` | Run TypeScript check (`tsc --noEmit`) |
+| `npm run lint` | Run ESLint |
+| `npm run assets` | Regenerate icons, grain, and sample silhouettes (requires Python 3 + Pillow) |
 
-### Release APK
-
-`npm run prebuild` regenerates `android/`, and the generated `release` variant is signed with the debug keystore so it installs on any phone. To reproduce the artifact in [`releases/`](releases/):
+### Building the Release APK
+`npx expo prebuild` configures the `release` variant with the debug keystore so it can be installed directly on devices:
 
 ```bash
 npx expo prebuild
@@ -159,62 +96,29 @@ cd android
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
 ```
 
-The output lands in `android/app/build/outputs/apk/release/app-release.apk`.
+Output path: `android/app/build/outputs/apk/release/app-release.apk`.
 
-## Permissions
+---
 
-| Platform | Permission | Reason |
-| --- | --- | --- |
-| Android | `CAMERA` | Live preview and capture |
-| Android 13+ | `READ_MEDIA_IMAGES` | Pick a reference, save a capture |
-| iOS | `NSCameraUsageDescription` | Live preview and capture |
-| iOS | `NSPhotoLibraryUsageDescription` | Pick a reference |
-| iOS | `NSPhotoLibraryAddUsageDescription` | Save a capture |
+## Implementation Notes
 
-Microphone is deliberately excluded: PoseGhost has no video mode.
+### VisionCamera v5 API
+This project targets VisionCamera v5, which breaks compatibility with v4 tutorials:
+- Format negotiation uses `usePhotoOutput({ targetResolution })` + `constraints` instead of `useCameraFormat`.
+- HDR is enabled via `constraints={[{ photoHDR: true }]}` rather than a `photoHdr` prop.
+- Captures run through `photoOutput.capturePhotoToFile(...)` and return `PhotoFile.filePath` without a `file://` prefix (normalized in `useProCamera.ts`).
+- `react-native-vision-camera-worklets` is required to drive `zoom` with a Reanimated `SharedValue`.
 
-## Implementation notes
+### Platform Fixes
+- **EXIF Orientation:** `capturePhotoToFile` can return a landscape bitmap with `orientation: 'right'`. `useProCamera.ts` swaps width and height metadata so portrait captures match the comparison frame without letterboxing.
+- **Android Touch Coordinates:** During slider drags, Android reports `locationX` relative to the child view under the finger, causing jumps when crossing the thumb. `OpacitySlider` calculates position using `pageX` minus the track origin measured via `measureInWindow`.
 
-### VisionCamera 5, not 4
+### Permissions & Limitations
+- **Permissions:** Uses `CAMERA` and `READ_MEDIA_IMAGES` (Android) / `NSCameraUsageDescription` and `NSPhotoLibrary*UsageDescription` (iOS). Microphone permission is omitted since video recording is not supported.
+- **Known limitations:** Photo-only (no video, RAW, or burst mode); HDR depends on hardware reporting `supportsPhotoHDR`; APK targets `arm64-v8a` only; iOS is configured but untested on physical hardware.
+- **Verification:** Tested on a Motorola Edge 60 (Android 16) at 4096×3072 resolution (`npm run typecheck`, `npm run lint`, `npx expo-doctor`, and `npx expo export --platform android`).
 
-Most tutorials still show the v4 API, which no longer exists:
+## Contributing & License
 
-| v4 (old docs) | v5 (this repo) |
-| --- | --- |
-| `useCameraFormat(device, [...])` | `usePhotoOutput({ targetResolution })` + `constraints` |
-| `<Camera photoHdr />` | `constraints={[{ photoHDR: true }]}` |
-| `camera.takePhoto()` | `photoOutput.capturePhotoToFile(settings, callbacks)` |
-| `PhotoFile.path` | `PhotoFile.filePath` — **no `file://` scheme**, normalized in `useProCamera` |
-
-Passing a Reanimated `SharedValue` to `zoom` without `react-native-vision-camera-worklets` throws `Cannot use Frame Processors`.
-
-### Two bugs that shaped the sliders
-
-- **EXIF rotation.** `capturePhotoToFile` can return a landscape bitmap with `orientation: 'right'`. `useProCamera` swaps width and height so the compare frame is portrait and the reference is not letterboxed.
-- **Android `locationX`.** During a drag, Android reports `locationX` relative to the child under the finger, so dragging over the thumb collapsed the opacity to the minimum and the overlay flickered. The slider now derives the position from `pageX` minus the track origin measured with `measureInWindow`.
-
-## Verification
-
-```bash
-npm run typecheck
-npm run lint
-npx expo-doctor
-npx expo export --platform android   # proves the JS graph and assets resolve
-```
-
-Verified on a Motorola Edge 60 (Android 16): 4096×3072 capture, overlay gestures, gallery import, opacity slider, save and share, vendor-camera fallback.
-
-## Known limitations
-
-- **HDR is device-dependent.** The toggle is disabled when the device reports `supportsPhotoHDR === false`; it is applied through the constraint, never forced.
-- **Photo only.** No video, RAW or depth.
-- **iOS is configured but untested** — the code path is shared, but it has not been built on a Mac in this environment.
-- **The APK is arm64 only**, to keep the download small.
-
-## Contributing
-
-Ideas and pull requests are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening one.
-
-## License
-
-MIT © PoseGhost contributors. Icons and sample silhouettes are generated by `scripts/generate-assets.py`, so nothing third-party ships in the repo.
+Pull requests are welcome—see [CONTRIBUTING.md](./CONTRIBUTING.md) first.  
+Licensed under **MIT**. Icons and sample silhouettes are generated by `scripts/generate-assets.py` with no third-party assets.
