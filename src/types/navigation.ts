@@ -1,9 +1,15 @@
+import type { OverlayTransform } from './camera';
 import type { Capture, ReferenceImage } from './media';
 
 export type RootStackParamList = {
   Import: undefined;
   Camera: { reference: ReferenceImage };
-  Compare: { reference: ReferenceImage; capture: Capture };
+  Compare: {
+    reference: ReferenceImage;
+    capture: Capture;
+    referenceTransform: OverlayTransform;
+    referenceMirrored: boolean;
+  };
 };
 
 export type RootScreenName = keyof RootStackParamList;
