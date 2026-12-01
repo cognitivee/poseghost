@@ -214,7 +214,9 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           onToggleGrid={() => setGridEnabled((current) => !current)}
           hdrEnabled={camera.sessionHdrEnabled === true}
           hdrRequested={hdrEnabled}
-          hdrPending={camera.hdrSupport === 'supported' && camera.sessionHdrEnabled === null}
+          hdrPending={
+            hdrEnabled && camera.hdrSupport === 'supported' && camera.sessionHdrEnabled === null
+          }
           hdrSupported={camera.hdrSupport === 'supported'}
           onToggleHdr={() => setHdrEnabled((current) => !current)}
           onNativeCamera={handleNativeCamera}
