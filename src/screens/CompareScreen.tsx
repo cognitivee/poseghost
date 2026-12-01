@@ -23,7 +23,7 @@ type SaveState = 'idle' | 'saving' | 'saved';
 const EASE = Easing.bezier(...motion.curve);
 
 export function CompareScreen({ route, navigation }: CompareScreenProps) {
-  const { reference, capture } = route.params;
+  const { reference, capture, referenceTransform, referenceMirrored } = route.params;
   const { width, height } = useWindowDimensions();
 
   const [saveState, setSaveState] = useState<SaveState>('idle');
@@ -115,6 +115,8 @@ export function CompareScreen({ route, navigation }: CompareScreenProps) {
             <BeforeAfterSlider
               referenceUri={reference.uri}
               captureUri={capture.uri}
+              referenceTransform={referenceTransform}
+              referenceMirrored={referenceMirrored}
               width={frameWidth}
               height={frameHeight}
             />
