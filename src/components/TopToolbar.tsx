@@ -61,7 +61,8 @@ export function TopToolbar({
           <Text
             style={[
               styles.pillLabel,
-              (hdrActive || hdrPending) && styles.pillLabelActive,
+              hdrActive && styles.pillLabelActive,
+              hdrPending && styles.pillLabelPending,
             ]}
           >
             HDR
@@ -115,6 +116,9 @@ const styles = StyleSheet.create({
   },
   pillPending: {
     borderColor: colors.accent,
+  },
+  pillLabelPending: {
+    color: colors.accent,
   },
   pillDisabled: {
     opacity: 0.4,
