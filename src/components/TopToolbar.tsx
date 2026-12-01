@@ -9,6 +9,7 @@ interface TopToolbarProps {
   gridEnabled: boolean;
   onToggleGrid: () => void;
   hdrEnabled: boolean;
+  hdrSessionEnabled: boolean | null;
   hdrSupported: boolean;
   onToggleHdr: () => void;
   onNativeCamera: () => void;
@@ -20,12 +21,23 @@ export function TopToolbar({
   gridEnabled,
   onToggleGrid,
   hdrEnabled,
+  hdrSessionEnabled,
   hdrSupported,
   onToggleHdr,
   onNativeCamera,
   nativeCameraBusy,
 }: TopToolbarProps) {
-  const hdrActive = hdrEnabled && hdrSupported;
+  const hdrActive = hdrSupported && hdrSessionEnabled === true;
+  const hdrPending = hdrSupported && hdrEnabled && !hdrActive;
+  const hdrAccessibilityLabel = !hdrSupported
+    ? 'Hardware HDR is not supported'
+    : hdrSessionEnabled === null
+      ? 'Hardware HDR status is not available yet'
+      : hdrActive
+        ? 'Hardware HDR is active'
+        : hdrEnabled
+          ? 'Hardware HDR was requested but is not active'
+          : 'Hardware HDR is off';
 
   return (
     <View style={styles.container}>
@@ -36,16 +48,24 @@ export function TopToolbar({
           onPress={onToggleHdr}
           disabled={!hdrSupported}
           accessibilityRole="switch"
-          accessibilityLabel="Hardware HDR"
+          accessibilityLabel={hdrAccessibilityLabel}
           accessibilityState={{ checked: hdrActive, disabled: !hdrSupported }}
           style={({ pressed }) => [
             styles.pill,
             hdrActive && styles.pillActive,
+            hdrPending && styles.pillPending,
             !hdrSupported && styles.pillDisabled,
             pressed && styles.pillPressed,
           ]}
         >
-          <Text style={[styles.pillLabel, hdrActive && styles.pillLabelActive]}>HDR</Text>
+          <Text
+            style={[
+              styles.pillLabel,
+              (hdrActive || hdrPending) && styles.pillLabelActive,
+            ]}
+          >
+            HDR
+          </Text>
         </Pressable>
 
         <IconButton
@@ -91,6 +111,9 @@ const styles = StyleSheet.create({
   },
   pillActive: {
     backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  pillPending: {
     borderColor: colors.accent,
   },
   pillDisabled: {
