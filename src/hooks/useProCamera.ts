@@ -107,7 +107,8 @@ export function useProCamera({
     enabled: boolean;
   } | null>(null);
   const sessionHdrEnabled =
-    sessionHdrState?.device === device &&
+    sessionHdrState !== null &&
+    sessionHdrState.device === device &&
     sessionHdrState.requested === hdrEnabled &&
     sessionHdrState.isActive === isActive
       ? sessionHdrState.enabled
