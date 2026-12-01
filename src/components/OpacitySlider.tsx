@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -40,14 +40,40 @@ function fractionFor(opacity: number, min: number, max: number): number {
  */
 export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
   const width = useSharedValue(0);
+  const areaRef = useRef<ComponentRef<typeof View>>(null);
+  const originX = useRef(0);
   const dragOffset = useRef(0);
   const [percent, setPercent] = useState(() => Math.round(opacity.get() * 100));
+
+  /**
+   * Android reports `locationX` relative to whatever child sits under the
+   * finger, so dragging over the thumb made it collapse to ~0 and the overlay
+   * flickered to the minimum. `pageX` is absolute, so the touch position is
+   * derived from the measured origin of the track instead.
+   */
+  const measureArea = useCallback(() => {
+    areaRef.current?.measureInWindow((x, _y, measuredWidth) => {
+      originX.current = x;
+      if (measuredWidth > 0) {
+        width.value = measuredWidth;
+      }
+    });
+  }, [width]);
 
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
       width.value = event.nativeEvent.layout.width;
+      measureArea();
     },
-    [width],
+    [measureArea, width],
+  );
+
+  const positionFor = useCallback(
+    (event: GestureResponderEvent) => {
+      const { pageX, locationX } = event.nativeEvent;
+      return originX.current > 0 ? pageX - originX.current : locationX;
+    },
+    [],
   );
 
   const applyPosition = useCallback(
@@ -68,20 +94,21 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
 
   const handleGrant = useCallback(
     (event: GestureResponderEvent) => {
-      const x = event.nativeEvent.locationX;
+      measureArea();
+      const x = positionFor(event);
       const usable = width.value - THUMB_SIZE;
       const current = THUMB_SIZE / 2 + fractionFor(opacity.get(), min, max) * usable;
       dragOffset.current = Math.abs(x - current) <= THUMB_SIZE ? current - x : 0;
       commitPercent(applyPosition(x + dragOffset.current));
     },
-    [applyPosition, commitPercent, max, min, opacity, width],
+    [applyPosition, commitPercent, max, measureArea, min, opacity, positionFor, width],
   );
 
   const handleMove = useCallback(
     (event: GestureResponderEvent) => {
-      commitPercent(applyPosition(event.nativeEvent.locationX + dragOffset.current));
+      commitPercent(applyPosition(positionFor(event) + dragOffset.current));
     },
-    [applyPosition, commitPercent],
+    [applyPosition, commitPercent, positionFor],
   );
 
   const handleRelease = useCallback(() => {
@@ -106,6 +133,7 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
         <Text style={styles.value}>{percent}%</Text>
       </View>
       <View
+        ref={areaRef}
         style={styles.touchArea}
         onLayout={handleLayout}
         onStartShouldSetResponder={() => true}
