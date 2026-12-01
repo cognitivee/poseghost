@@ -14,8 +14,16 @@ import { overlay as overlayTokens } from '@/theme';
 const SPRING = { damping: 20, stiffness: 180, mass: 0.6 } as const;
 const FLIP_DURATION = 180;
 
+export interface OverlayTransformValues {
+  translateX: SharedValue<number>;
+  translateY: SharedValue<number>;
+  scale: SharedValue<number>;
+  rotation: SharedValue<number>;
+}
+
 export interface GhostOverlayProps {
   source: ImageSourcePropType;
+  transform: OverlayTransformValues;
   /** Driven by the opacity slider; kept as a shared value to stay off the JS thread. */
   opacity: SharedValue<number>;
   locked: boolean;
@@ -42,6 +50,7 @@ function clamp(value: number, min: number, max: number): number {
  */
 export function GhostOverlay({
   source,
+  transform,
   opacity,
   locked,
   mirrored,
@@ -51,10 +60,7 @@ export function GhostOverlay({
   minScale = overlayTokens.minScale,
   maxScale = overlayTokens.maxScale,
 }: GhostOverlayProps) {
-  const translateX = useSharedValue(0);
-  const translateY = useSharedValue(0);
-  const scale = useSharedValue(1);
-  const rotation = useSharedValue(0);
+  const { translateX, translateY, scale, rotation } = transform;
   const mirror = useSharedValue(mirrored ? -1 : 1);
   const container = useSharedValue({ width: 0, height: 0 });
 
@@ -98,8 +104,10 @@ export function GhostOverlay({
           panOriginY.value = translateY.value;
         })
         .onUpdate((event) => {
-          translateX.value = panOriginX.value + event.translationX;
-          translateY.value = panOriginY.value + event.translationY;
+          translateX.value =
+            panOriginX.value + event.translationX / Math.max(container.value.width, 1);
+          translateY.value =
+            panOriginY.value + event.translationY / Math.max(container.value.height, 1);
         }),
     [locked, panOriginX, panOriginY, translateX, translateY],
   );
@@ -112,8 +120,10 @@ export function GhostOverlay({
           scaleOrigin.value = scale.value;
           pinchStartX.value = translateX.value;
           pinchStartY.value = translateY.value;
-          pinchOriginX.value = event.focalX - container.value.width / 2;
-          pinchOriginY.value = event.focalY - container.value.height / 2;
+          pinchOriginX.value =
+            (event.focalX - container.value.width / 2) / Math.max(container.value.width, 1);
+          pinchOriginY.value =
+            (event.focalY - container.value.height / 2) / Math.max(container.value.height, 1);
         })
         .onUpdate((event) => {
           const nextScale = clamp(scaleOrigin.value * event.scale, minScale, maxScale);
@@ -161,8 +171,8 @@ export function GhostOverlay({
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
     transform: [
-      { translateX: translateX.value },
-      { translateY: translateY.value },
+      { translateX: translateX.value * container.value.width },
+      { translateY: translateY.value * container.value.height },
       { rotate: `${rotation.value}deg` },
       { scale: scale.value },
       { scaleX: mirror.value },
