@@ -1,3 +1,5 @@
+import type { OverlayTransform } from './camera';
+
 /**
  * A bitmap the app can display or upload, expressed in device-independent
  * pixels. `uri` is always a file:// URL or a bundled asset URI.
@@ -27,4 +29,10 @@ export interface ReferenceImage extends ImageAsset {
 export interface Capture extends ImageAsset {
   readonly capturedAt: number;
   readonly mirrored: boolean;
+}
+
+/** A capture together with the reference placement used to compose the shot. */
+export interface ComparisonCapture extends Capture {
+  readonly referenceTransform: OverlayTransform;
+  readonly referenceMirrored: boolean;
 }
