@@ -1,13 +1,22 @@
 import { useCallback, useState } from 'react';
 import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, {
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
+
+import type { OverlayTransform } from '@/types/camera';
 
 import { colors, radii, spacing, typography } from '@/theme';
 
 interface BeforeAfterSliderProps {
   referenceUri: string;
   captureUri: string;
+  referenceTransform: OverlayTransform;
+  referenceMirrored: boolean;
   width: number;
   height: number;
 }
@@ -28,12 +37,24 @@ function clamp01(value: number): number {
 export function BeforeAfterSlider({
   referenceUri,
   captureUri,
+  referenceTransform,
+  referenceMirrored,
   width,
   height,
 }: BeforeAfterSliderProps) {
   const reveal = useSharedValue(0.5);
   const frameWidth = useSharedValue(width);
   const [measuredWidth, setMeasuredWidth] = useState(width);
+  const [accessibleReveal, setAccessibleReveal] = useState(50);
+
+  useAnimatedReaction(
+    () => Math.round(reveal.value * 100),
+    (next, previous) => {
+      if (next !== previous) {
+        runOnJS(setAccessibleReveal)(next);
+      }
+    },
+  );
 
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -68,7 +89,14 @@ export function BeforeAfterSlider({
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel="Compare the reference with your capture"
-        accessibilityValue={{ min: 0, max: 100, now: 50 }}
+        accessibilityValue={{ min: 0, max: 100, now: accessibleReveal }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(event) => {
+          const step = event.nativeEvent.actionName === 'increment' ? 0.05 : -0.05;
+          const next = clamp01(reveal.get() + step);
+          reveal.set(next);
+          setAccessibleReveal(Math.round(next * 100));
+        }}
       >
         <Image
           source={{ uri: captureUri }}
@@ -80,7 +108,17 @@ export function BeforeAfterSlider({
         <Animated.View style={[styles.clip, { height }, clipStyle]}>
           <Image
             source={{ uri: referenceUri }}
-            style={{ width: measuredWidth, height }}
+            style={{
+              width: measuredWidth,
+              height,
+              transform: [
+                { translateX: referenceTransform.translateX * measuredWidth },
+                { translateY: referenceTransform.translateY * height },
+                { rotate: `${referenceTransform.rotation}deg` },
+                { scale: referenceTransform.scale },
+                { scaleX: referenceMirrored ? -1 : 1 },
+              ],
+            }}
             resizeMode="contain"
             accessible={false}
           />
