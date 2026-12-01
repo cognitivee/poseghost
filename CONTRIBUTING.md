@@ -1,0 +1,90 @@
+# Contributing to PoseGhost
+
+Thanks for taking a look. This project is small on purpose: a camera screen, an overlay and a comparison view. The goal is to keep it readable.
+
+## Setup
+
+```bash
+npm install
+npx expo prebuild
+npm run android    # or npm run ios
+npm start          # Metro, second terminal
+```
+
+You need a **development build**. Expo Go cannot load `react-native-vision-camera`.
+
+Android requires JDK 17–21, Android SDK 36 and NDK `27.1.12297006`:
+
+```bash
+sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
+```
+
+## Before opening a PR
+
+```bash
+npm run typecheck
+npm run lint
+npx expo-doctor
+```
+
+All three must be clean. If you touched native config, also run `npx expo prebuild --clean` and build the app again.
+
+## Code conventions
+
+### TypeScript
+
+- `strict`, `noUncheckedIndexedAccess` and `noUnusedLocals` are on.
+- No `any`, no `as unknown as`, no non-null assertions unless the invariant is documented next to it.
+- Domain types live in `src/types`. Route params are typed in `RootStackParamList` and nowhere else.
+
+### Reanimated
+
+- Every gesture that moves the overlay runs inside a worklet: no `runOnJS` per frame.
+- Shared values are mutated only from worklets or from the responder slider, never during render.
+- Read `opacity` and other animated values through `SharedValue`, not React state, so the UI thread stays independent.
+- `useAnimatedStyle` dependencies are the shared values themselves; do not capture changing props inside a worklet.
+- The React Compiler immutability rule is disabled for components and screens on purpose — Reanimated requires mutating `.value`.
+
+### Camera
+
+- Resolution is negotiated, never hardcoded: `device.getSupportedResolutions('photo')` and take the largest area.
+- HDR is a constraint (`{ photoHDR: true }`) and only when `device.supportsPhotoHDR`.
+- `PhotoFile.filePath` has no scheme. Normalize with `file://` before handing a path to media APIs.
+- `expo-camera` must not be added: it conflicts with VisionCamera at the native level.
+- The native-camera fallback exists for vendor ISP bugs. Do not remove it without testing on a low-end Android device.
+
+### UI
+
+- Colors, spacing, radii and typography come from `src/theme`. No raw hex codes in components.
+- Screens own data fetching and navigation; components receive props and callbacks.
+- Accessibility labels are required on icon-only controls.
+
+## Adding a sample pose
+
+1. Add a `Pose(...)` entry to `POSES` in `scripts/generate-assets.py` (segments are capsules in a 1080×1350 canvas).
+2. Run `npm run assets`.
+3. Register the file in `src/assets/samples.ts` with its `SampleId`, label and aspect ratio.
+
+Samples must be original silhouettes drawn by the script — no third-party photos, so the MIT license stays valid.
+
+## Commit style
+
+Conventional commits, one concern per commit:
+
+```text
+feat(overlay): add two-finger rotation
+fix(camera): normalize PhotoFile path to file://
+docs(readme): document the VisionCamera 5 API mapping
+```
+
+## Pull request checklist
+
+- [ ] `npm run typecheck` and `npm run lint` pass
+- [ ] Tested on a physical Android device (camera apps do not behave in emulators)
+- [ ] No new dependency without a reason in the PR description
+- [ ] `README.md` updated if behaviour, permissions or scripts changed
+- [ ] Screenshots or a short clip for UI changes
+
+## License
+
+By contributing you agree that your work is released under the [MIT License](./LICENSE).
