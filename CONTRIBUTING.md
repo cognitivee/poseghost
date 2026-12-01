@@ -67,6 +67,23 @@ All three must be clean. If you touched native config, also run `npx expo prebui
 
 Samples must be original silhouettes drawn by the script — no third-party photos, so the MIT license stays valid.
 
+## Releasing the APK
+
+The end-user build lives in `releases/` and is attached to a GitHub release. It is a `release` variant built for `arm64-v8a` and signed with the debug keystore, so it installs without extra setup:
+
+```bash
+npx expo prebuild
+cd android
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+cp app/build/outputs/apk/release/app-release.apk ../releases/poseghost-0.1.0-arm64-v8a.apk
+```
+
+Bump `version` in `app.json` and `versionName` in the generated Gradle file together, then update the filename in all four READMEs.
+
+## Documentation
+
+`README.md` is the source of truth and is translated into `README.es.md`, `README.zh.md` and `README.pt.md`. Keep the section order identical: install and usage first, technical details after the horizontal rule. When you change behaviour, update all four.
+
 ## Commit style
 
 Conventional commits, one concern per commit:
