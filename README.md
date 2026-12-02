@@ -1,4 +1,4 @@
-# PoseGhost
+# Truegrain
 
 [English](README.md) · [Español](README.es.md) · [中文](README.zh.md) · [Português](README.pt.md)
 
@@ -24,7 +24,7 @@ The reference library follows Android system colors on supported devices; the ca
 ### Install on Android
 1. Download the [APK](https://github.com/cognitivee/poseghost/releases/latest) on your phone.
 2. Allow installation from unknown sources when prompted by your browser or file manager.
-3. Open **PoseGhost** and grant camera and storage permissions.
+3. Open **Truegrain** and grant camera and storage permissions.
 
 **Requirements:** Android 7.0+, `arm64` CPU. APK size varies by release (additional installation space required).
 

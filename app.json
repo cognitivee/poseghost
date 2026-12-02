@@ -1,26 +1,26 @@
 {
   "expo": {
-    "name": "PoseGhost",
-    "slug": "pose-ghost",
-    "version": "0.2.0",
-    "scheme": "poseghost",
+    "name": "Truegrain",
+    "slug": "truegrain",
+    "version": "0.3.0",
+    "scheme": "truegrain",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0A0A0B",
     "icon": "./assets/icon.png",
     "ios": {
-      "bundleIdentifier": "com.poseghost.app",
+      "bundleIdentifier": "com.truegrain.app",
       "supportsTablet": false,
       "deploymentTarget": "15.1",
       "infoPlist": {
-        "NSCameraUsageDescription": "PoseGhost uses the camera to capture photos framed against your pose reference.",
-        "NSPhotoLibraryUsageDescription": "PoseGhost reads the photo you pick as a pose reference.",
-        "NSPhotoLibraryAddUsageDescription": "PoseGhost saves your captures to the photo library."
+        "NSCameraUsageDescription": "Truegrain uses the camera to capture photos framed against your pose reference.",
+        "NSPhotoLibraryUsageDescription": "Truegrain reads the photo you pick as a pose reference.",
+        "NSPhotoLibraryAddUsageDescription": "Truegrain saves your captures to the photo library."
       }
     },
     "android": {
-      "package": "com.poseghost.app",
-      "versionCode": 2,
+      "package": "com.truegrain.app",
+      "versionCode": 3,
       "permissions": [
         "android.permission.CAMERA"
       ],
@@ -34,16 +34,16 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "PoseGhost reads the photo you pick as a pose reference.",
-          "cameraPermission": "PoseGhost uses the camera to capture photos framed against your pose reference.",
+          "photosPermission": "Truegrain reads the photo you pick as a pose reference.",
+          "cameraPermission": "Truegrain uses the camera to capture photos framed against your pose reference.",
           "microphonePermission": false
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "PoseGhost reads your library to show saved captures.",
-          "savePhotosPermission": "PoseGhost saves your captures to the photo library.",
+          "photosPermission": "Truegrain reads your library to show saved captures.",
+          "savePhotosPermission": "Truegrain saves your captures to the photo library.",
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": [
             "photo"

@@ -1,4 +1,4 @@
-# Contributing to PoseGhost
+# Contributing to Truegrain
 
 Thanks for taking a look. This project is small on purpose: a camera screen, an overlay and a comparison view. The goal is to keep it readable.
 
@@ -69,7 +69,7 @@ Samples must be original illustrations drawn by the script — no third-party ph
 
 ## Releasing the APK
 
-Public APKs are distributed through GitHub Releases. The existing v0.1.0 binary is retained in `releases/` for compatibility with old links.
+Public APKs are distributed through GitHub Releases. The existing PoseGhost v0.1.0 binary is retained in `releases/` for compatibility with old links.
 
 Bump `expo.version` and `expo.android.versionCode` in `app.json`, plus the version fields in `package.json` and `package-lock.json`. Commit to main with the exact subject `release: vX.Y.Z`. The Android workflow checks TypeScript and ESLint, builds the standalone ARM64 APK, checks its metadata and checksum, and publishes the versioned APK and SHA256SUMS after a successful build. Existing releases are never overwritten. Ordinary pushes produce test artifacts only.
 

@@ -1,4 +1,4 @@
-# PoseGhost
+# Truegrain
 
 [English](README.md) · [Español](README.es.md) · [中文](README.zh.md) · [Português](README.pt.md)
 
@@ -24,7 +24,7 @@
 ### 安装到 Android
 1. 在手机上下载 [APK](https://github.com/cognitivee/poseghost/releases/latest)。
 2. 出现风险提示时，允许浏览器或文件管理器安装未知来源应用。
-3. 打开 **PoseGhost**，授予相机和存储权限。
+3. 打开 **Truegrain**，授予相机和存储权限。
 
 **系统要求：** Android 7.0+，`arm64` 处理器；APK 大小因版本而异（安装需要额外空间）。.
 
