@@ -1,3 +1,4 @@
+import { CaretLeft, CaretRight } from 'phosphor-react-native';
 import { useCallback, useState } from 'react';
 import {
   Image,
@@ -13,7 +14,6 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { colors } from '@/theme';
-import { CaretLeft, CaretRight } from 'phosphor-react-native';
 import type { OverlayTransform } from '@/types/camera';
 
 interface BeforeAfterSliderProps {
@@ -85,7 +85,7 @@ export function BeforeAfterSlider({
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel="Compare the reference with your capture"
-        accessibilityValue={{ min: 0, max: 100, now: revealPercent }}
+        accessibilityValue={{ min: 0, max: 100, now: revealPercent, text: `${revealPercent}% reference` }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={handleAccessibilityAction}
       >
@@ -128,7 +128,13 @@ export function BeforeAfterSlider({
 
 const styles = StyleSheet.create({
   frame: { overflow: 'hidden', backgroundColor: colors.black },
-  clip: { position: 'absolute', top: 0, left: 0, overflow: 'hidden' },
+  clip: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    overflow: 'hidden',
+    backgroundColor: colors.black,
+  },
   handle: {
     position: 'absolute',
     top: 0,

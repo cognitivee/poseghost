@@ -3,6 +3,7 @@ import { ArrowCounterClockwise, Check, DownloadSimple, ShareNetwork } from 'phos
 import * as Haptics from 'expo-haptics';
 import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -88,6 +89,7 @@ export function CompareScreen({ route, navigation }: CompareScreenProps) {
 
   return (
     <SafeAreaView style={styles.screen}>
+      <StatusBar style="light" hidden={false} />
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.title}>Compare</Text>
         <Text style={styles.dimensions}>{capture.width} × {capture.height}</Text>
