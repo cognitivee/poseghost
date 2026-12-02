@@ -4,7 +4,7 @@
 
 Aplicativo de câmera offline que sobrepõe uma imagem de referência semitransparente à visualização ao vivo da câmera para alinhar poses e enquadramentos antes do disparo. Tudo roda localmente no aparelho: sem conta, sem nuvem e sem uploads.
 
-[**Baixar APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [Todas as versões](releases/)
+[**Baixar APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [Todas as versões](https://github.com/cognitivee/poseghost/releases)
 
 ---
 
@@ -15,13 +15,13 @@ Aplicativo de câmera offline que sobrepõe uma imagem de referência semitransp
 2. Permita a instalação de fontes desconhecidas quando solicitado pelo navegador ou gerenciador de arquivos.
 3. Abra o **PoseGhost** e conceda acesso à câmera e às fotos.
 
-**Requisitos:** Android 7.0+, CPU `arm64` (~2019 ou mais recente), ~47 MB livres.
+**Requisitos:** Android 7.0+, CPU `arm64`; download de ~47 MB (é necessário espaço adicional para instalar).
 
 ### Como funciona
 1. **Escolha uma referência:** Selecione uma foto da galeria ou use uma das quatro silhuetas incluídas no app.
 2. **Ajuste a sobreposição:** Arraste para mover, faça pinça para escalar e gire com dois dedos para rotacionar. Use o botão **espelhar** para fotos tiradas no espelho ou **reset** se a imagem sair da tela.
 3. **Regule a opacidade:** Reduza o controle deslizante (5%–95%) até conseguir se ver atrás do guia e **trave** a camada para evitar toques acidentais e liberar a pinça para o zoom da câmera.
-4. **Capture e compare:** Fotografe na resolução máxima suportada pelo sensor (com flash, grade de terços, troca de câmera frontal/traseira e HDR por hardware quando disponível). Compare o resultado com o controle antes/depois antes de salvar ou compartilhar.
+4. **Capture e compare:** Fotografe na resolução máxima suportada pelo sensor (com flash, grade de terços, troca de câmera frontal/traseira e HDR por hardware quando disponível). Compare o resultado com o controle antes/depois antes de salvar ou compartilhar. O comparador mantém a posição, escala, rotação e espelhamento da referência no momento da captura.
 
 > **Dica:** Se o pipeline de câmera do seu aparelho apresentar problemas com a câmera personalizada, toque em **câmera nativa** na barra superior para delegar a captura ao aplicativo de câmera do sistema.
 
@@ -70,7 +70,7 @@ sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
 ### Execução local
 
 ```bash
-npm install
+npm ci
 npx expo prebuild        # Gera os projetos nativos android/ e ios/
 npm run android          # Compila e instala o dev client
 npm start                # Inicia o Metro bundler
@@ -98,6 +98,9 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleRelease -PreactNat
 
 Caminho de saída: `android/app/build/outputs/apk/release/app-release.apk`.
 
+### Build na nuvem
+O GitHub Actions executa TypeScript, ESLint e Expo Doctor. O [workflow de APK de teste](https://github.com/cognitivee/poseghost/actions/workflows/build-android.yml) gera um APK ARM64 independente; baixe o ZIP na seção Artifacts da execução bem-sucedida (disponível por sete dias). Builds de teste usam assinatura de debug e não são versões oficiais.
+
 ---
 
 ## Notas de implementação
@@ -116,7 +119,7 @@ O projeto usa o VisionCamera v5, cuja API muda em relação aos tutoriais da v4:
 ### Permissões e limitações
 - **Permissões:** Usa `CAMERA` e `READ_MEDIA_IMAGES` (Android) / `NSCameraUsageDescription` e `NSPhotoLibrary*UsageDescription` (iOS). O microfone é omitido porque não há gravação de vídeo.
 - **Limitações:** Apenas foto (sem vídeo, RAW ou rajada); o HDR depende do hardware informar `supportsPhotoHDR`; o APK compila apenas para `arm64-v8a`; iOS está configurado, mas não testado em hardware físico.
-- **Verificação:** Testado em um Motorola Edge 60 (Android 16) na resolução 4096×3072 (`npm run typecheck`, `npm run lint`, `npx expo-doctor` e `npx expo export --platform android`).
+- **Verificação:** Testado em um Motorola Edge 60 (Android) na resolução 4096×3072 (`npm run typecheck`, `npm run lint`, `npx expo-doctor` e `npx expo export --platform android`).
 
 ## Contribuição e licença
 

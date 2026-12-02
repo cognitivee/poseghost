@@ -4,7 +4,7 @@
 
 An offline camera app that overlays a translucent reference image on top of your live camera preview so you can align poses and framing before taking a shot. Everything runs locally on your device—no accounts, no cloud, and no uploads.
 
-[**Download APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [All releases](releases/)
+[**Download APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [All releases](https://github.com/cognitivee/poseghost/releases)
 
 ---
 
@@ -15,13 +15,13 @@ An offline camera app that overlays a translucent reference image on top of your
 2. Allow installation from unknown sources when prompted by your browser or file manager.
 3. Open **PoseGhost** and grant camera and storage permissions.
 
-**Requirements:** Android 7.0+, `arm64` CPU (~2019 or newer), ~47 MB free space.
+**Requirements:** Android 7.0+, `arm64` CPU; APK download ~47 MB (additional installation space required).
 
 ### How it works
 1. **Select a reference:** Pick an image from your gallery or use one of the four built-in pose silhouettes.
 2. **Align the overlay:** Drag to move, pinch to scale, and twist with two fingers to rotate. Use the **mirror** button when matching mirror selfies, or **reset** if the image goes off-screen.
 3. **Adjust visibility:** Lower the opacity slider (5%–95%) to see yourself behind the guide, then **lock** the overlay to prevent accidental drags and free up pinch-to-zoom for the camera.
-4. **Capture & compare:** Shoot at the sensor's maximum supported resolution (with flash, rule-of-thirds grid, front/back toggle, and hardware HDR if supported). Review the result with a before/after slider before saving or sharing.
+4. **Capture & compare:** Shoot at the sensor's maximum supported resolution (with flash, rule-of-thirds grid, front/back toggle, and hardware HDR if supported). Review the result with a before/after slider before saving or sharing. The comparison view retains the reference placement and mirror state used at capture.
 
 > **Tip:** If your device's camera pipeline has issues with the custom camera view, tap the **native camera** button in the top bar to delegate capture to your phone's default camera app.
 
@@ -70,7 +70,7 @@ sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
 ### Local Setup
 
 ```bash
-npm install
+npm ci
 npx expo prebuild        # Generates android/ and ios/ native projects
 npm run android          # Builds and installs the dev client
 npm start                # Starts Metro bundler
@@ -98,6 +98,9 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleRelease -PreactNat
 
 Output path: `android/app/build/outputs/apk/release/app-release.apk`.
 
+### Cloud builds
+GitHub Actions runs TypeScript, ESLint and Expo Doctor. The [Android test APK workflow](https://github.com/cognitivee/poseghost/actions/workflows/build-android.yml) builds a standalone ARM64 APK; download the ZIP from the successful run's Artifacts section (available for seven days). Test builds use debug signing and are not official releases.
+
 ---
 
 ## Implementation Notes
@@ -116,7 +119,7 @@ This project targets VisionCamera v5, which breaks compatibility with v4 tutoria
 ### Permissions & Limitations
 - **Permissions:** Uses `CAMERA` and `READ_MEDIA_IMAGES` (Android) / `NSCameraUsageDescription` and `NSPhotoLibrary*UsageDescription` (iOS). Microphone permission is omitted since video recording is not supported.
 - **Known limitations:** Photo-only (no video, RAW, or burst mode); HDR depends on hardware reporting `supportsPhotoHDR`; APK targets `arm64-v8a` only; iOS is configured but untested on physical hardware.
-- **Verification:** Tested on a Motorola Edge 60 (Android 16) at 4096×3072 resolution (`npm run typecheck`, `npm run lint`, `npx expo-doctor`, and `npx expo export --platform android`).
+- **Verification:** Tested on a Motorola Edge 60 (Android) at 4096×3072 resolution (`npm run typecheck`, `npm run lint`, `npx expo-doctor`, and `npx expo export --platform android`).
 
 ## Contributing & License
 
