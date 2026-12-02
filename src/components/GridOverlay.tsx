@@ -18,15 +18,18 @@ const styles = StyleSheet.create({
   line: {
     position: 'absolute',
     backgroundColor: colors.ruleOfThirds,
+    borderColor: colors.gridOutline,
   },
   vertical: {
     top: 0,
     bottom: 0,
-    width: StyleSheet.hairlineWidth,
+    width: 2 * StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
   },
   horizontal: {
     left: 0,
     right: 0,
-    height: StyleSheet.hairlineWidth,
+    height: 2 * StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
 });

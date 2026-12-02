@@ -34,7 +34,7 @@
 - **相机：** `react-native-vision-camera` 5.2.5 + `react-native-vision-camera-worklets`
 - **动画与手势：** `react-native-reanimated` 4.7、`react-native-gesture-handler` 3.3、`react-native-worklets` 0.13（UI 线程 60 fps 变换）
 - **导航与媒体：** React Navigation 7 (native stack)、`expo-image-picker`、`expo-media-library`、`expo-sharing`
-- **界面：** 自定义深色主题（`StyleSheet` + `src/theme` 令牌）、`phosphor-react-native`、Geist / Geist Mono 字体
+- **界面：** 自定义深色主题（`StyleSheet` + `src/theme` 令牌）、`phosphor-react-native`、Geist 字体
 
 ### 目录结构
 

@@ -34,7 +34,7 @@ Aplicativo de câmera offline que sobrepõe uma imagem de referência semitransp
 - **Câmera:** `react-native-vision-camera` 5.2.5 + `react-native-vision-camera-worklets`
 - **Animações e gestos:** `react-native-reanimated` 4.7, `react-native-gesture-handler` 3.3, `react-native-worklets` 0.13 (transformações a 60 fps na thread de UI)
 - **Navegação e mídia:** React Navigation 7 (native stack), `expo-image-picker`, `expo-media-library`, `expo-sharing`
-- **UI:** Tema escuro próprio (`StyleSheet` + tokens em `src/theme`), `phosphor-react-native`, fontes Geist / Geist Mono
+- **UI:** Tema escuro próprio (`StyleSheet` + tokens em `src/theme`), `phosphor-react-native`, fontes Geist
 
 ### Estrutura do projeto
 

@@ -34,7 +34,7 @@ An offline camera app that overlays a translucent reference image on top of your
 - **Camera:** `react-native-vision-camera` 5.2.5 + `react-native-vision-camera-worklets`
 - **Animations & Gestures:** `react-native-reanimated` 4.7, `react-native-gesture-handler` 3.3, `react-native-worklets` 0.13 (60 fps UI-thread transforms)
 - **Navigation & Media:** React Navigation 7 (native stack), `expo-image-picker`, `expo-media-library`, `expo-sharing`
-- **UI:** Custom dark theme (`StyleSheet` + tokens in `src/theme`), `phosphor-react-native`, Geist / Geist Mono fonts
+- **UI:** Custom dark theme (`StyleSheet` + tokens in `src/theme`), `phosphor-react-native`, Geist fonts
 
 ### Project Structure
 

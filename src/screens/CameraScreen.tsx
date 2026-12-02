@@ -14,17 +14,16 @@ import {
   View,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { FadeIn, FadeInDown, FadeOutDown, useSharedValue } from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera } from 'react-native-vision-camera';
-import { Lock } from 'phosphor-react-native';
 
 import { CameraControls } from '@/components/CameraControls';
 import { GhostOverlay } from '@/components/GhostOverlay';
 import { GridOverlay } from '@/components/GridOverlay';
 import { TopToolbar } from '@/components/TopToolbar';
 import { useProCamera } from '@/hooks/useProCamera';
-import { colors, overlay as overlayTokens, radii, spacing, typography } from '@/theme';
+import { colors, overlay as overlayTokens, spacing, typography } from '@/theme';
 import type { CameraFacing, FlashMode, OverlayTransform } from '@/types/camera';
 import type { ComparisonCapture } from '@/types/media';
 import type { RootStackParamList } from '@/types/navigation';
@@ -46,8 +45,6 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const [mirrored, setMirrored] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [nativeCameraBusy, setNativeCameraBusy] = useState(false);
-  const [topBarHeight, setTopBarHeight] = useState(0);
-  const [bottomBarHeight, setBottomBarHeight] = useState(0);
 
   const opacity = useSharedValue<number>(overlayTokens.defaultOpacity);
   const referenceTransform = useSharedValue<OverlayTransform>({
@@ -169,45 +166,10 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
     });
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       <StatusBar hidden />
 
-      <GestureDetector gesture={zoomGesture}>
-        <View style={StyleSheet.absoluteFill}>
-          {camera.device ? (
-            <Camera
-              style={StyleSheet.absoluteFill}
-              device={camera.device}
-              resizeMode="cover"
-              {...camera.bindings}
-            />
-          ) : (
-            <View style={styles.loading}>
-              <ActivityIndicator color={colors.accent} />
-              <Text style={styles.loadingLabel}>Warming up the camera…</Text>
-            </View>
-          )}
-        </View>
-      </GestureDetector>
-
-      <GhostOverlay
-        source={{ uri: reference.uri }}
-        opacity={opacity}
-        transform={referenceTransform}
-        locked={locked}
-        mirrored={mirrored}
-        resetKey={resetKey}
-        topInset={topBarHeight}
-        bottomInset={bottomBarHeight}
-      />
-
-      {gridEnabled ? <GridOverlay /> : null}
-
-      <Animated.View
-        entering={FadeIn.duration(480)}
-        style={[styles.topBar, { paddingTop: insets.top + spacing.xs }]}
-        onLayout={(event) => setTopBarHeight(event.nativeEvent.layout.height)}
-      >
+      <View style={{ paddingTop: insets.top }}>
         <TopToolbar
           onBack={() => navigation.goBack()}
           gridEnabled={gridEnabled}
@@ -222,32 +184,49 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           onNativeCamera={handleNativeCamera}
           nativeCameraBusy={nativeCameraBusy}
         />
-      </Animated.View>
+      </View>
 
-      {camera.error ? (
-        <Pressable style={styles.errorBanner} onPress={camera.clearError}>
-          <Text style={styles.errorText} numberOfLines={3}>
-            {camera.error}
-          </Text>
-          <Text style={styles.errorDismiss}>Tap to dismiss</Text>
-        </Pressable>
-      ) : null}
+      <View style={styles.preview}>
+        <GestureDetector gesture={zoomGesture}>
+          <View style={StyleSheet.absoluteFill}>
+            {camera.device && hasPermission ? (
+              <Camera
+                style={StyleSheet.absoluteFill}
+                device={camera.device}
+                resizeMode="cover"
+                {...camera.bindings}
+              />
+            ) : hasPermission ? (
+              <View style={styles.loading}>
+                <ActivityIndicator color={colors.accent} />
+                <Text style={styles.loadingLabel}>Starting camera…</Text>
+              </View>
+            ) : null}
+          </View>
+        </GestureDetector>
 
-      <Animated.View
-        entering={FadeInDown.delay(140).duration(620)}
-        style={[styles.bottomBar, { paddingBottom: insets.bottom + spacing.xs }]}
-        onLayout={(event) => setBottomBarHeight(event.nativeEvent.layout.height)}
-      >
-        {locked ? (
-          <Animated.View
-            entering={FadeInDown.duration(320)}
-            exiting={FadeOutDown.duration(220)}
-            style={styles.lockPill}
-          >
-            <Lock size={12} weight="light" color={colors.accent} />
-            <Text style={styles.lockLabel}>Overlay locked</Text>
-          </Animated.View>
+        <GhostOverlay
+          source={{ uri: reference.uri }}
+          opacity={opacity}
+          transform={referenceTransform}
+          locked={locked}
+          mirrored={mirrored}
+          resetKey={resetKey}
+        />
+
+        {hasPermission && gridEnabled ? <GridOverlay /> : null}
+
+        {camera.error ? (
+          <Pressable accessibilityRole="button" style={styles.errorBanner} onPress={camera.clearError}>
+            <Text style={styles.errorText} numberOfLines={3}>
+              {camera.error}
+            </Text>
+            <Text style={styles.errorDismiss}>Tap to dismiss</Text>
+          </Pressable>
         ) : null}
+      </View>
+
+      <View style={{ paddingBottom: insets.bottom }}>
         {camera.hasPermission ? (
           <CameraControls
             opacity={opacity}
@@ -270,7 +249,8 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
               PoseGhost needs the camera to show the live preview behind your reference.
             </Text>
             <Pressable
-              style={styles.permissionButton}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.permissionButton, pressed && styles.pressed]}
               onPress={() => {
                 if (camera.canRequestPermission) {
                   void camera.requestPermission();
@@ -285,7 +265,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
             </Pressable>
           </View>
         )}
-      </Animated.View>
+      </View>
     </View>
   );
 }
@@ -293,8 +273,9 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.black,
+    backgroundColor: colors.background,
   },
+  preview: { flex: 1, overflow: 'hidden', backgroundColor: colors.black },
   loading: {
     flex: 1,
     alignItems: 'center',
@@ -305,43 +286,12 @@ const styles = StyleSheet.create({
     ...typography.label,
     color: colors.textSecondary,
   },
-  topBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-  },
-  bottomBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingTop: spacing.sm,
-    gap: spacing.sm,
-  },
-  lockPill: {
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-    backgroundColor: colors.scrimStrong,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-  },
-  lockLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
   errorBanner: {
     position: 'absolute',
-    top: '22%',
+    top: spacing.sm,
     left: spacing.lg,
     right: spacing.lg,
     backgroundColor: colors.scrimStrong,
-    borderRadius: radii.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.danger,
     padding: spacing.md,
@@ -356,7 +306,7 @@ const styles = StyleSheet.create({
     color: colors.danger,
   },
   permissionCard: {
-    marginHorizontal: spacing.lg,
+    padding: spacing.lg,
     gap: spacing.sm,
   },
   permissionTitle: {
@@ -369,14 +319,14 @@ const styles = StyleSheet.create({
   },
   permissionButton: {
     marginTop: spacing.xs,
-    height: 48,
-    borderRadius: radii.pill,
-    backgroundColor: colors.accent,
+    minHeight: 48,
+    backgroundColor: colors.textPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pressed: { opacity: 0.65 },
   permissionButtonLabel: {
     ...typography.label,
-    color: colors.onAccent,
+    color: colors.ink,
   },
 });

@@ -11,7 +11,7 @@ import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 're
 import { colors, control, spacing, typography } from '@/theme';
 
 const THUMB_SIZE = 20;
-const TRACK_HEIGHT = 4;
+const TRACK_HEIGHT = 2;
 
 interface OpacitySliderProps {
   opacity: SharedValue<number>;
@@ -41,7 +41,7 @@ function fractionFor(opacity: number, min: number, max: number): number {
 export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
   const width = useSharedValue(0);
   const areaRef = useRef<ComponentRef<typeof View>>(null);
-  const originX = useRef(0);
+  const originX = useRef<number | null>(null);
   const dragOffset = useRef(0);
   const [percent, setPercent] = useState(() => Math.round(opacity.get() * 100));
 
@@ -71,7 +71,7 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
   const positionFor = useCallback(
     (event: GestureResponderEvent) => {
       const { pageX, locationX } = event.nativeEvent;
-      return originX.current > 0 ? pageX - originX.current : locationX;
+      return originX.current !== null ? pageX - originX.current : locationX;
     },
     [],
   );
@@ -123,15 +123,12 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
 
   const fillStyle = useAnimatedStyle(() => {
     const usable = width.value - THUMB_SIZE;
-    return { width: THUMB_SIZE / 2 + fractionFor(opacity.value, min, max) * usable };
+    return { width: fractionFor(opacity.value, min, max) * usable };
   });
 
   return (
     <View style={styles.container}>
-      <View style={styles.labelRow}>
-        <Text style={styles.label}>Ghost</Text>
-        <Text style={styles.value}>{percent}%</Text>
-      </View>
+      <Text style={styles.label}>Opacity</Text>
       <View
         ref={areaRef}
         style={styles.touchArea}
@@ -143,9 +140,11 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
         onResponderMove={handleMove}
         onResponderRelease={handleRelease}
         onResponderTerminate={handleRelease}
+        accessible
+        collapsable={false}
         accessibilityRole="adjustable"
         accessibilityLabel="Ghost opacity"
-        accessibilityValue={{ min: 5, max: 95, now: percent }}
+        accessibilityValue={{ min: Math.round(min * 100), max: Math.round(max * 100), now: percent, text: `${percent}%` }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(event) => {
           const step = event.nativeEvent.actionName === 'increment' ? 0.05 : -0.05;
@@ -154,57 +153,55 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
           commitPercent(next);
         }}
       >
-        <View style={styles.track} />
-        <Animated.View style={[styles.fill, fillStyle]} />
-        <Animated.View style={[styles.thumb, thumbPosition]} />
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <View style={styles.track} />
+          <Animated.View style={[styles.fill, fillStyle]} />
+          <Animated.View style={[styles.thumb, thumbPosition]} />
+        </View>
       </View>
+      <Text style={styles.value}>{percent}%</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    width: '100%',
-    paddingHorizontal: spacing.lg,
-    gap: spacing.xs,
-  },
-  labelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
-  label: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
+  label: { ...typography.label, color: colors.textSecondary },
   value: {
-    ...typography.mono,
+    ...typography.label,
     color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+    minWidth: 40,
+    textAlign: 'right',
   },
-  touchArea: {
-    height: control.opacitySliderHeight,
-    justifyContent: 'center',
-  },
+  touchArea: { flex: 1, minHeight: control.opacitySliderHeight },
   track: {
+    position: 'absolute',
+    left: THUMB_SIZE / 2,
+    right: THUMB_SIZE / 2,
+    top: '50%',
     height: TRACK_HEIGHT,
-    borderRadius: TRACK_HEIGHT / 2,
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.border,
   },
   fill: {
     position: 'absolute',
-    left: 0,
+    left: THUMB_SIZE / 2,
+    top: '50%',
     height: TRACK_HEIGHT,
-    borderRadius: TRACK_HEIGHT / 2,
     backgroundColor: colors.accent,
   },
   thumb: {
     position: 'absolute',
-    left: 0,
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    borderRadius: THUMB_SIZE / 2,
+    left: (THUMB_SIZE - 6) / 2,
+    top: '50%',
+    marginTop: -9,
+    width: 6,
+    height: 20,
+    borderRadius: 1,
     backgroundColor: colors.accent,
-    borderWidth: 2,
-    borderColor: colors.background,
   },
 });

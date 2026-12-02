@@ -1,37 +1,36 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ArrowCounterClockwise, CaretLeft, Check, DownloadSimple, ShareNetwork } from 'phosphor-react-native';
+import { ArrowCounterClockwise, Check, DownloadSimple, ShareNetwork } from 'phosphor-react-native';
 import * as Haptics from 'expo-haptics';
 import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeInDown } from 'react-native-reanimated';
+import { Alert, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BeforeAfterSlider } from '@/components/BeforeAfterSlider';
-import { Bezel } from '@/components/Bezel';
-import { Grain } from '@/components/Grain';
-import { IconButton } from '@/components/IconButton';
-import { PillButton } from '@/components/PillButton';
-import { colors, control, motion, radii, spacing, typography } from '@/theme';
+import { ActionButton } from '@/components/ActionButton';
+import { colors, spacing, typography } from '@/theme';
 import type { RootStackParamList } from '@/types/navigation';
 
 type CompareScreenProps = NativeStackScreenProps<RootStackParamList, 'Compare'>;
 
 type SaveState = 'idle' | 'saving' | 'saved';
 
-const EASE = Easing.bezier(...motion.curve);
-
 export function CompareScreen({ route, navigation }: CompareScreenProps) {
   const { reference, capture } = route.params;
-  const { width, height } = useWindowDimensions();
+  const [stage, setStage] = useState({ width: 0, height: 0 });
 
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [isSharing, setIsSharing] = useState(false);
 
-  const frameWidth = width - spacing.lg * 2 - 8;
-  const aspectRatio = capture.height === 0 ? 0.75 : capture.width / capture.height;
-  const frameHeight = Math.min(frameWidth / aspectRatio, height * 0.54);
+  const aspectRatio = capture.width > 0 && capture.height > 0 ? capture.width / capture.height : 0.75;
+  const frameWidth = Math.min(stage.width, stage.height * aspectRatio);
+  const frameHeight = frameWidth / aspectRatio;
+
+  const measureStage = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setStage({ width, height });
+  }, []);
 
   const saveToLibrary = useCallback(async () => {
     if (saveState !== 'idle') return;
@@ -88,153 +87,87 @@ export function CompareScreen({ route, navigation }: CompareScreenProps) {
   const saved = saveState === 'saved';
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <Grain />
-
-      <Animated.View entering={FadeIn.duration(500).easing(EASE)} style={styles.header}>
-        <IconButton
-          Icon={CaretLeft}
-          label="Back to the camera"
-          onPress={() => navigation.goBack()}
-          size={44}
-        />
-        <View style={styles.headerText}>
-          <Text style={styles.title}>Your shot</Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {reference.label}
-          </Text>
-        </View>
-      </Animated.View>
-
-      <View style={styles.stage}>
-        <Animated.View
-          entering={FadeInDown.duration(motion.entrance).easing(EASE)}
-          style={styles.frameWrap}
-        >
-          <Bezel radius={radii.xl} coreStyle={styles.frameCore}>
-            <BeforeAfterSlider
-              referenceUri={reference.uri}
-              captureUri={capture.uri}
-              referenceTransform={capture.referenceTransform}
-              referenceMirrored={capture.referenceMirrored}
-              width={frameWidth}
-              height={frameHeight}
-            />
-          </Bezel>
-        </Animated.View>
-
-        <Animated.View
-          entering={FadeInDown.delay(motion.stagger)
-            .duration(motion.entrance)
-            .easing(EASE)}
-          style={styles.metaRow}
-        >
-          <Text style={styles.meta}>
-            {capture.width} × {capture.height}
-          </Text>
-          <View style={styles.metaDot} />
-          <Text style={styles.metaMuted}>Drag to compare</Text>
-        </Animated.View>
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={styles.title}>Compare</Text>
+        <Text style={styles.dimensions}>{capture.width} × {capture.height}</Text>
       </View>
 
-      <Animated.View
-        entering={FadeInDown.delay(motion.stagger * 2)
-          .duration(motion.entrance)
-          .easing(EASE)}
-        style={styles.actions}
-      >
-        <IconButton
-          Icon={ArrowCounterClockwise}
-          label="Retake the photo"
-          onPress={() => navigation.goBack()}
-          size={control.toolbarButton + 4}
-        />
+      <View style={styles.legend}>
+        <Text style={styles.legendLabel}>Reference</Text>
+        <Text style={styles.legendLabel}>Photo</Text>
+      </View>
+      <View style={styles.stage} onLayout={measureStage}>
+        {frameWidth > 0 ? (
+          <BeforeAfterSlider
+            referenceUri={reference.uri}
+            captureUri={capture.uri}
+            referenceTransform={capture.referenceTransform}
+            referenceMirrored={capture.referenceMirrored}
+            width={frameWidth}
+            height={frameHeight}
+          />
+        ) : null}
+      </View>
 
-        <PillButton
-          label={saved ? 'Saved to gallery' : 'Save to gallery'}
+      <View style={styles.actions}>
+        <ActionButton label="Retake" Icon={ArrowCounterClockwise} onPress={navigation.goBack} />
+        <ActionButton
+          label={saved ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Save photo'}
           Icon={saved ? Check : DownloadSimple}
           onPress={saveToLibrary}
+          primary={!saved}
+          disabled={saved}
           loading={saveState === 'saving'}
-          style={styles.saveButton}
+          style={styles.save}
         />
-
-        <IconButton
+        <ActionButton
+          label="Share"
           Icon={ShareNetwork}
-          label="Share the photo"
           onPress={shareCapture}
-          disabled={isSharing}
-          size={control.toolbarButton + 4}
+          loading={isSharing}
         />
-      </Animated.View>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-    paddingHorizontal: spacing.lg,
-  },
+  screen: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingTop: spacing.xs,
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: spacing.xs,
   },
-  headerText: {
-    flex: 1,
-    gap: 2,
-  },
-  title: {
-    ...typography.title,
-    color: colors.textPrimary,
-  },
-  subtitle: {
-    ...typography.mono,
+  title: { ...typography.title, color: colors.textPrimary },
+  dimensions: {
+    ...typography.caption,
     color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
   },
+  legend: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  legendLabel: { ...typography.caption, color: colors.textSecondary },
   stage: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.md,
-  },
-  frameWrap: {
-    width: '100%',
-  },
-  frameCore: {
     backgroundColor: colors.black,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.xxs,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  meta: {
-    ...typography.mono,
-    color: colors.textPrimary,
-  },
-  metaDot: {
-    width: 3,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: colors.textMuted,
-  },
-  metaMuted: {
-    ...typography.mono,
-    color: colors.textMuted,
   },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    paddingBottom: spacing.md,
+    padding: spacing.sm,
   },
-  saveButton: {
-    flex: 1,
-  },
+  save: { flex: 1 },
 });
