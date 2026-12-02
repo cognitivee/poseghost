@@ -35,4 +35,5 @@ export interface Capture extends ImageAsset {
 export interface ComparisonCapture extends Capture {
   readonly referenceTransform: OverlayTransform;
   readonly referenceMirrored: boolean;
+  readonly referenceViewport?: { width: number; height: number };
 }

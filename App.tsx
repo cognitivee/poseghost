@@ -1,5 +1,4 @@
-import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold } from '@expo-google-fonts/geist';
-import { GeistMono_400Regular, GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
+import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFonts } from 'expo-font';
@@ -8,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { CameraScreen } from '@/screens/CameraScreen';
@@ -26,10 +26,9 @@ export default function App() {
     Geist_400Regular,
     Geist_500Medium,
     Geist_600SemiBold,
-    Geist_700Bold,
-    GeistMono_400Regular,
-    GeistMono_500Medium,
   });
+
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
@@ -50,14 +49,14 @@ export default function App() {
             screenOptions={{
               headerShown: false,
               contentStyle: styles.content,
-              animation: 'slide_from_right',
+              animation: reduceMotion ? 'none' : 'fade',
             }}
           >
-            <Stack.Screen name="Import" component={ImportScreen} options={{ animation: 'fade' }} />
+            <Stack.Screen name="Import" component={ImportScreen} />
             <Stack.Screen
               name="Camera"
               component={CameraScreen}
-              options={{ animation: 'fade', gestureEnabled: false }}
+              options={{ gestureEnabled: false }}
             />
             <Stack.Screen name="Compare" component={CompareScreen} />
           </Stack.Navigator>

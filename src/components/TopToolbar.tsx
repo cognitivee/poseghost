@@ -1,8 +1,8 @@
-import { Camera, CaretLeft, GridFour } from 'phosphor-react-native';
+import { Camera, CaretLeft, GridNine } from 'phosphor-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
-import { colors, fonts, radii, spacing } from '@/theme';
+import { colors, control, spacing, typography } from '@/theme';
 
 interface TopToolbarProps {
   onBack: () => void;
@@ -30,6 +30,11 @@ export function TopToolbar({
   nativeCameraBusy,
 }: TopToolbarProps) {
   const hdrActive = hdrEnabled && hdrSupported;
+  let hdrStatus = 'Off';
+  if (!hdrSupported) hdrStatus = 'N/A';
+  else if (hdrPending) hdrStatus = 'Applying…';
+  else if (hdrActive) hdrStatus = 'On';
+  else if (hdrRequested) hdrStatus = 'Inactive';
 
   return (
     <View style={styles.container}>
@@ -56,19 +61,14 @@ export function TopToolbar({
             disabled: !hdrSupported,
             busy: hdrPending,
           }}
-          style={({ pressed }) => [
-            styles.pill,
-            hdrActive && styles.pillActive,
-            hdrPending && styles.pillPending,
-            !hdrSupported && styles.pillDisabled,
-            pressed && styles.pillPressed,
-          ]}
+          style={({ pressed }) => [styles.hdr, pressed && styles.pressed]}
         >
-          <Text style={[styles.pillLabel, hdrActive && styles.pillLabelActive]}>HDR</Text>
+          <Text style={[styles.hdrLabel, !hdrSupported && styles.unavailable, hdrActive && styles.active]}>HDR</Text>
+          <Text style={[styles.hdrStatus, hdrPending && styles.active]}>{hdrStatus}</Text>
         </Pressable>
 
         <IconButton
-          Icon={GridFour}
+          Icon={GridNine}
           label="Rule of thirds grid"
           onPress={onToggleGrid}
           active={gridEnabled}
@@ -78,7 +78,7 @@ export function TopToolbar({
           Icon={Camera}
           label="Use the native camera"
           onPress={onNativeCamera}
-          disabled={nativeCameraBusy}
+          busy={nativeCameraBusy}
         />
       </View>
     </View>
@@ -90,44 +90,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.xs,
   },
-  group: {
+  group: { flexDirection: 'row', alignItems: 'center' },
+  hdr: {
+    minHeight: control.toolbarButton,
+    minWidth: 108,
     flexDirection: 'row',
+    gap: spacing.xxs,
+    paddingHorizontal: spacing.xs,
     alignItems: 'center',
-    gap: spacing.xs,
+    justifyContent: 'flex-start',
   },
-  pill: {
-    height: 46,
-    minWidth: 62,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.controlFill,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-  },
-  pillActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  pillPending: {
-    borderColor: colors.accent,
-  },
-  pillDisabled: {
-    opacity: 0.4,
-  },
-  pillPressed: {
-    opacity: 0.72,
-  },
-  pillLabel: {
-    fontFamily: fonts.monoMedium,
-    fontSize: 11,
-    letterSpacing: 1.4,
-    color: colors.textPrimary,
-  },
-  pillLabelActive: {
-    color: colors.onAccent,
-  },
+  pressed: { backgroundColor: colors.surfaceElevated },
+  hdrLabel: { ...typography.label, color: colors.textPrimary },
+  hdrStatus: { ...typography.caption, color: colors.textMuted },
+  unavailable: { color: colors.textMuted },
+  active: { color: colors.accent },
 });

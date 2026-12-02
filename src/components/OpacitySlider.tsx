@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import {
   StyleSheet,
@@ -11,7 +12,8 @@ import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 're
 import { colors, control, spacing, typography } from '@/theme';
 
 const THUMB_SIZE = 20;
-const TRACK_HEIGHT = 4;
+const MAJOR_MARKS = [25, 50, 75];
+const MINOR_MARKS = [10, 20, 30, 40, 60, 70, 80, 90];
 
 interface OpacitySliderProps {
   opacity: SharedValue<number>;
@@ -41,8 +43,10 @@ function fractionFor(opacity: number, min: number, max: number): number {
 export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
   const width = useSharedValue(0);
   const areaRef = useRef<ComponentRef<typeof View>>(null);
-  const originX = useRef(0);
+  const originX = useRef<number | null>(null);
   const dragOffset = useRef(0);
+  const dragValue = useRef(0);
+  const lastHapticAt = useRef(0);
   const [percent, setPercent] = useState(() => Math.round(opacity.get() * 100));
 
   /**
@@ -71,7 +75,7 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
   const positionFor = useCallback(
     (event: GestureResponderEvent) => {
       const { pageX, locationX } = event.nativeEvent;
-      return originX.current > 0 ? pageX - originX.current : locationX;
+      return originX.current !== null ? pageX - originX.current : locationX;
     },
     [],
   );
@@ -99,16 +103,28 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
       const usable = width.value - THUMB_SIZE;
       const current = THUMB_SIZE / 2 + fractionFor(opacity.get(), min, max) * usable;
       dragOffset.current = Math.abs(x - current) <= THUMB_SIZE ? current - x : 0;
-      commitPercent(applyPosition(x + dragOffset.current));
+      dragValue.current = applyPosition(x + dragOffset.current);
+      commitPercent(dragValue.current);
     },
     [applyPosition, commitPercent, max, measureArea, min, opacity, positionFor, width],
   );
 
   const handleMove = useCallback(
     (event: GestureResponderEvent) => {
-      commitPercent(applyPosition(positionFor(event) + dragOffset.current));
+      const next = applyPosition(positionFor(event) + dragOffset.current);
+      const previous = dragValue.current;
+      dragValue.current = next;
+      commitPercent(next);
+      const crossedMark = MAJOR_MARKS.some((mark) => (
+        (previous < mark / 100 && next >= mark / 100) ||
+        (previous > mark / 100 && next <= mark / 100)
+      )) || (next === min && previous > min) || (next === max && previous < max);
+      if (crossedMark && Date.now() - lastHapticAt.current >= 75) {
+        lastHapticAt.current = Date.now();
+        void Haptics.selectionAsync().catch(() => {});
+      }
     },
-    [applyPosition, commitPercent, positionFor],
+    [applyPosition, commitPercent, max, min, positionFor],
   );
 
   const handleRelease = useCallback(() => {
@@ -121,17 +137,15 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
     return { transform: [{ translateX: fractionFor(opacity.value, min, max) * usable }] };
   });
 
-  const fillStyle = useAnimatedStyle(() => {
-    const usable = width.value - THUMB_SIZE;
-    return { width: THUMB_SIZE / 2 + fractionFor(opacity.value, min, max) * usable };
-  });
+  const firstMark = Math.round(min * 100);
+  const lastMark = Math.round(max * 100);
+  const endMarks = [firstMark, lastMark];
+  const marks = [...endMarks, ...MAJOR_MARKS, ...MINOR_MARKS]
+    .filter((mark) => mark >= firstMark && mark <= lastMark);
 
   return (
     <View style={styles.container}>
-      <View style={styles.labelRow}>
-        <Text style={styles.label}>Ghost</Text>
-        <Text style={styles.value}>{percent}%</Text>
-      </View>
+      <Text style={styles.label}>Opacity</Text>
       <View
         ref={areaRef}
         style={styles.touchArea}
@@ -143,9 +157,11 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
         onResponderMove={handleMove}
         onResponderRelease={handleRelease}
         onResponderTerminate={handleRelease}
+        accessible
+        collapsable={false}
         accessibilityRole="adjustable"
         accessibilityLabel="Ghost opacity"
-        accessibilityValue={{ min: 5, max: 95, now: percent }}
+        accessibilityValue={{ min: Math.round(min * 100), max: Math.round(max * 100), now: percent, text: `${percent}%` }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(event) => {
           const step = event.nativeEvent.actionName === 'increment' ? 0.05 : -0.05;
@@ -154,57 +170,75 @@ export function OpacitySlider({ opacity, min, max }: OpacitySliderProps) {
           commitPercent(next);
         }}
       >
-        <View style={styles.track} />
-        <Animated.View style={[styles.fill, fillStyle]} />
-        <Animated.View style={[styles.thumb, thumbPosition]} />
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <View style={styles.ruler}>
+            {marks.map((mark) => {
+              const major = endMarks.includes(mark) || MAJOR_MARKS.includes(mark);
+              return (
+                <View key={mark} style={[styles.mark, { left: `${fractionFor(mark / 100, min, max) * 100}%` }]}>
+                  <View style={[styles.tick, major && styles.majorTick]} />
+                  {major ? <Text style={styles.markLabel} allowFontScaling={false}>{mark}</Text> : null}
+                </View>
+              );
+            })}
+          </View>
+          <Animated.View style={[styles.thumb, thumbPosition]} />
+        </View>
       </View>
+      <Text style={styles.value}>{percent}%</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    width: '100%',
-    paddingHorizontal: spacing.lg,
-    gap: spacing.xs,
-  },
-  labelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
-  label: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
+  label: { ...typography.label, color: colors.textSecondary },
   value: {
-    ...typography.mono,
+    ...typography.label,
     color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+    minWidth: 40,
+    textAlign: 'right',
   },
-  touchArea: {
-    height: control.opacitySliderHeight,
-    justifyContent: 'center',
-  },
-  track: {
-    height: TRACK_HEIGHT,
-    borderRadius: TRACK_HEIGHT / 2,
-    backgroundColor: colors.surfaceElevated,
-  },
-  fill: {
+  touchArea: { flex: 1, minHeight: control.opacitySliderHeight },
+  ruler: {
     position: 'absolute',
-    left: 0,
-    height: TRACK_HEIGHT,
-    borderRadius: TRACK_HEIGHT / 2,
-    backgroundColor: colors.accent,
+    left: THUMB_SIZE / 2,
+    right: THUMB_SIZE / 2,
+    top: 9,
+    bottom: 0,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  mark: {
+    position: 'absolute',
+    top: 0,
+    width: 28,
+    marginLeft: -14,
+    alignItems: 'center',
+  },
+  tick: { width: 1, height: 6, backgroundColor: colors.textMuted },
+  majorTick: { height: 11, backgroundColor: colors.textSecondary },
+  markLabel: {
+    ...typography.caption,
+    fontSize: 10,
+    marginTop: 3,
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
   },
   thumb: {
     position: 'absolute',
-    left: 0,
-    width: THUMB_SIZE,
-    height: THUMB_SIZE,
-    borderRadius: THUMB_SIZE / 2,
+    left: (THUMB_SIZE - 4) / 2,
+    top: 4,
+    width: 4,
+    height: 22,
+    borderRadius: 1,
     backgroundColor: colors.accent,
-    borderWidth: 2,
-    borderColor: colors.background,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hud,
   },
 });

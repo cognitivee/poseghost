@@ -1,65 +1,19 @@
-import { ArrowsClockwise, ArrowCounterClockwise, ArrowsLeftRight, Lightning, LightningSlash, Lock, LockOpen } from 'phosphor-react-native';
+import {
+  ArrowCounterClockwise,
+  ArrowsClockwise,
+  ArrowsLeftRight,
+  Lightning,
+  LightningSlash,
+  Lock,
+  LockOpen,
+} from 'phosphor-react-native';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  type SharedValue,
-} from 'react-native-reanimated';
+import { useReducedMotion, type SharedValue } from 'react-native-reanimated';
 
-import { Bezel } from '@/components/Bezel';
 import { IconButton } from '@/components/IconButton';
 import { OpacitySlider } from '@/components/OpacitySlider';
-import { colors, control, overlay as overlayTokens, radii, spacing } from '@/theme';
+import { colors, control, overlay, spacing } from '@/theme';
 import type { FlashMode } from '@/types/camera';
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
-const FLASH_ICON = {
-  off: LightningSlash,
-  on: Lightning,
-  auto: Lightning,
-} as const;
-
-const FLASH_LABEL: Record<FlashMode, string> = {
-  off: 'Flash off',
-  on: 'Flash on',
-  auto: 'Flash auto',
-};
-
-interface ShutterButtonProps {
-  onPress: () => void;
-  busy: boolean;
-  ready: boolean;
-}
-
-function ShutterButton({ onPress, busy, ready }: ShutterButtonProps) {
-  const pressed = useSharedValue(0);
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: withSpring(1 - pressed.value * 0.06, { damping: 16, stiffness: 280 }) }],
-  }));
-
-  return (
-    <AnimatedPressable
-      onPress={onPress}
-      disabled={busy || !ready}
-      onPressIn={() => {
-        pressed.value = 1;
-      }}
-      onPressOut={() => {
-        pressed.value = 0;
-      }}
-      accessibilityRole="button"
-      accessibilityLabel="Take photo"
-      accessibilityState={{ disabled: busy || !ready, busy }}
-      style={[styles.ring, !ready && styles.ringIdle, animatedStyle]}
-    >
-      <View style={styles.core}>
-        {busy ? <ActivityIndicator color={colors.onAccent} /> : null}
-      </View>
-    </AnimatedPressable>
-  );
-}
 
 interface CameraControlsProps {
   opacity: SharedValue<number>;
@@ -90,95 +44,101 @@ export function CameraControls({
   onFlipCamera,
   onShutter,
 }: CameraControlsProps) {
-  return (
-    <Bezel radius={radii.xl} style={styles.island} coreStyle={styles.islandCore}>
-      <OpacitySlider
-        opacity={opacity}
-        min={overlayTokens.minOpacity}
-        max={overlayTokens.maxOpacity}
-      />
+  const reduceMotion = useReducedMotion();
 
-      <View style={styles.toggleRow}>
-        <IconButton
-          Icon={FLASH_ICON[flash]}
-          label={FLASH_LABEL[flash]}
-          onPress={onCycleFlash}
-          active={flash !== 'off'}
-        />
-        <IconButton
-          Icon={ArrowsLeftRight}
-          label="Mirror the reference"
-          onPress={onToggleMirror}
-          active={mirrored}
-        />
-        <IconButton
-          Icon={locked ? Lock : LockOpen}
-          label={locked ? 'Unlock the overlay' : 'Lock the overlay'}
-          onPress={onToggleLock}
-          active={locked}
-        />
-        <IconButton
-          Icon={ArrowCounterClockwise}
-          label="Reset the overlay"
-          onPress={onResetOverlay}
-        />
+  return (
+    <View style={styles.deck}>
+      <View style={styles.referenceTools}>
+        <OpacitySlider opacity={opacity} min={overlay.minOpacity} max={overlay.maxOpacity} />
+        <View style={styles.referenceActions}>
+          <IconButton
+            Icon={ArrowsLeftRight}
+            label={mirrored ? 'Turn off reference mirroring' : 'Mirror reference'}
+            caption={mirrored ? 'Mirrored' : 'Mirror'}
+            onPress={onToggleMirror}
+            active={mirrored}
+          />
+          <IconButton
+            Icon={locked ? Lock : LockOpen}
+            label={locked ? 'Unlock reference' : 'Lock reference to enable camera zoom'}
+            caption={locked ? 'Locked' : 'Lock'}
+            onPress={onToggleLock}
+            active={locked}
+          />
+          <IconButton
+            Icon={ArrowCounterClockwise}
+            label="Reset reference position, size and rotation"
+            caption="Reset"
+            onPress={onResetOverlay}
+          />
+        </View>
       </View>
 
       <View style={styles.shutterRow}>
         <View style={styles.side}>
-          <IconButton Icon={ArrowsClockwise} label="Switch camera" onPress={onFlipCamera} />
+          <IconButton
+            Icon={flash === 'off' ? LightningSlash : Lightning}
+            label={`Flash ${flash}`}
+            caption={`Flash ${flash}`}
+            onPress={onCycleFlash}
+            active={flash !== 'off'}
+          />
         </View>
-
-        <ShutterButton onPress={onShutter} busy={isCapturing} ready={isReady} />
-
-        <View style={styles.side} />
+        <Pressable
+          onPress={onShutter}
+          disabled={isCapturing || !isReady}
+          accessibilityRole="button"
+          accessibilityLabel="Take photo"
+          accessibilityState={{ disabled: isCapturing || !isReady, busy: isCapturing }}
+          style={[styles.ring, !isReady && !isCapturing && styles.idle]}
+        >
+          {({ pressed }) => (
+            <View style={[styles.core, pressed && styles.corePressed, pressed && !reduceMotion && styles.coreInset]}>
+              {isCapturing ? <ActivityIndicator color={colors.ink} /> : null}
+            </View>
+          )}
+        </Pressable>
+        <View style={styles.side}>
+          <IconButton Icon={ArrowsClockwise} label="Switch camera" caption="Flip camera" onPress={onFlipCamera} />
+        </View>
       </View>
-    </Bezel>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  island: {
-    marginHorizontal: spacing.sm,
+  deck: { backgroundColor: colors.hud },
+  referenceTools: {
+    paddingHorizontal: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
   },
-  islandCore: {
-    backgroundColor: 'rgba(11, 11, 13, 0.84)',
-    gap: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.md,
-  },
+  referenceActions: { flexDirection: 'row', justifyContent: 'space-around' },
   shutterRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
   },
-  side: {
-    flex: 1,
-    alignItems: 'flex-start',
-  },
+  side: { flex: 1, alignItems: 'center' },
   ring: {
     width: control.shutterRing,
     height: control.shutterRing,
-    borderRadius: radii.pill,
+    borderRadius: control.shutterRing / 2,
     borderWidth: 1.5,
-    borderColor: 'rgba(245, 245, 240, 0.85)',
+    borderColor: colors.textPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ringIdle: {
-    opacity: 0.5,
-  },
+  idle: { opacity: 0.4 },
+  corePressed: { backgroundColor: colors.textSecondary },
+  coreInset: { transform: [{ scale: 0.92 }] },
   core: {
     width: control.shutter,
     height: control.shutter,
-    borderRadius: radii.pill,
-    backgroundColor: colors.accent,
+    borderRadius: control.shutter / 2,
+    backgroundColor: colors.textPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },

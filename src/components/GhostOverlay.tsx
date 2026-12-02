@@ -25,10 +25,6 @@ export interface GhostOverlayProps {
   mirrored: boolean;
   /** Bump this number to animate the overlay back to its original placement. */
   resetKey: number;
-  /** Space reserved by the top toolbar; the ghost never receives touches there. */
-  topInset: number;
-  /** Space reserved by the camera controls. */
-  bottomInset: number;
   minScale?: number;
   maxScale?: number;
 }
@@ -50,8 +46,6 @@ export function GhostOverlay({
   locked,
   mirrored,
   resetKey,
-  topInset,
-  bottomInset,
   minScale = overlayTokens.minScale,
   maxScale = overlayTokens.maxScale,
 }: GhostOverlayProps) {
@@ -189,7 +183,7 @@ export function GhostOverlay({
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View
-        style={[styles.frame, { top: topInset, bottom: bottomInset }]}
+        style={styles.frame}
         onLayout={handleLayout}
         pointerEvents={locked ? 'none' : 'auto'}
       >
@@ -207,9 +201,7 @@ export function GhostOverlay({
 
 const styles = StyleSheet.create({
   frame: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
+    ...StyleSheet.absoluteFill,
     overflow: 'hidden',
   },
 });
