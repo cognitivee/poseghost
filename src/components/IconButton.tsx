@@ -30,7 +30,7 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: disabled || busy, selected: active, busy }}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.button, active && styles.active, pressed && styles.pressed]}
     >
       {busy ? (
         <ActivityIndicator size="small" color={color} />
@@ -38,7 +38,7 @@ export function IconButton({
         <Icon size={22} weight="regular" color={color} />
       )}
       {caption ? <Text style={[styles.caption, { color }]}>{caption}</Text> : null}
-      {active && !caption ? <View style={styles.selection} /> : null}
+      {active ? <View style={styles.selection} /> : null}
     </Pressable>
   );
 }
@@ -46,11 +46,14 @@ export function IconButton({
 const styles = StyleSheet.create({
   button: {
     minWidth: control.toolbarButton,
+    paddingHorizontal: 6,
+    paddingBottom: 4,
     minHeight: control.toolbarButton,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  selection: { position: 'absolute', bottom: 5, width: 10, height: 2, backgroundColor: colors.accent },
+  active: { backgroundColor: colors.hudSelected, borderRadius: 4 },
+  selection: { position: 'absolute', bottom: 3, width: 8, height: 2, backgroundColor: colors.accent },
   caption: { ...typography.caption, textAlign: 'center' },
   pressed: { backgroundColor: colors.surfaceElevated },
 });

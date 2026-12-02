@@ -8,7 +8,7 @@ import {
   LockOpen,
 } from 'phosphor-react-native';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
+import { useReducedMotion, type SharedValue } from 'react-native-reanimated';
 
 import { IconButton } from '@/components/IconButton';
 import { OpacitySlider } from '@/components/OpacitySlider';
@@ -44,8 +44,10 @@ export function CameraControls({
   onFlipCamera,
   onShutter,
 }: CameraControlsProps) {
+  const reduceMotion = useReducedMotion();
+
   return (
-    <View>
+    <View style={styles.deck}>
       <View style={styles.referenceTools}>
         <OpacitySlider opacity={opacity} min={overlay.minOpacity} max={overlay.maxOpacity} />
         <View style={styles.referenceActions}>
@@ -91,7 +93,7 @@ export function CameraControls({
           style={[styles.ring, !isReady && !isCapturing && styles.idle]}
         >
           {({ pressed }) => (
-            <View style={[styles.core, pressed && styles.corePressed]}>
+            <View style={[styles.core, pressed && styles.corePressed, pressed && !reduceMotion && styles.coreInset]}>
               {isCapturing ? <ActivityIndicator color={colors.ink} /> : null}
             </View>
           )}
@@ -105,7 +107,13 @@ export function CameraControls({
 }
 
 const styles = StyleSheet.create({
-  referenceTools: { paddingHorizontal: spacing.md, backgroundColor: colors.surface },
+  deck: { backgroundColor: colors.hud },
+  referenceTools: {
+    paddingHorizontal: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
+  },
   referenceActions: { flexDirection: 'row', justifyContent: 'space-around' },
   shutterRow: {
     flexDirection: 'row',
@@ -118,13 +126,14 @@ const styles = StyleSheet.create({
     width: control.shutterRing,
     height: control.shutterRing,
     borderRadius: control.shutterRing / 2,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.textPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   idle: { opacity: 0.4 },
-  corePressed: { backgroundColor: colors.textSecondary, transform: [{ scale: 0.92 }] },
+  corePressed: { backgroundColor: colors.textSecondary },
+  coreInset: { transform: [{ scale: 0.92 }] },
   core: {
     width: control.shutter,
     height: control.shutter,

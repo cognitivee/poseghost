@@ -11,8 +11,8 @@ export const spacing = {
 
 export const control = {
   toolbarButton: 48,
-  shutter: 56,
-  shutterRing: 66,
+  shutter: 54,
+  shutterRing: 70,
   opacitySliderHeight: 48,
 } as const;
 
@@ -25,6 +25,8 @@ export const overlay = {
 } as const;
 
 export const typography = {
+  libraryTitle: { fontFamily: 'Geist_600SemiBold', fontSize: 40, lineHeight: 46, letterSpacing: -1.7 },
+  sectionTitle: { fontFamily: 'Geist_600SemiBold', fontSize: 18, letterSpacing: -0.35 },
   title: { fontFamily: 'Geist_600SemiBold', fontSize: 24, letterSpacing: -0.65 },
   body: { fontFamily: 'Geist_400Regular', fontSize: 15, lineHeight: 22 },
   label: { fontFamily: 'Geist_500Medium', fontSize: 14 },

@@ -17,6 +17,8 @@ import { colors } from '@/theme';
 import type { OverlayTransform } from '@/types/camera';
 import { projectReference } from '@/utils/comparisonGeometry';
 
+const GRIP_WIDTH = 36;
+
 interface BeforeAfterSliderProps {
   referenceUri: string;
   captureUri: string;
@@ -89,7 +91,7 @@ export function BeforeAfterSlider({
 
   const gripStyle = useAnimatedStyle(() => {
     const center = reveal.value * width;
-    return { transform: [{ translateX: Math.max(16, Math.min(width - 16, center)) - center }] };
+    return { transform: [{ translateX: Math.min(Math.max(GRIP_WIDTH / 2, center), width - GRIP_WIDTH / 2) - center }] };
   });
 
   return (
@@ -134,8 +136,9 @@ export function BeforeAfterSlider({
 
         <Animated.View style={[styles.handle, handleStyle]} pointerEvents="none">
           <Animated.View style={[styles.knob, gripStyle]}>
-            <CaretLeft size={12} weight="bold" color={colors.textPrimary} />
-            <CaretRight size={12} weight="bold" color={colors.textPrimary} />
+            <CaretLeft size={12} weight="regular" color={colors.textPrimary} />
+            <View style={styles.gripIndex} />
+            <CaretRight size={12} weight="regular" color={colors.textPrimary} />
           </Animated.View>
         </Animated.View>
       </View>
@@ -164,13 +167,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  gripIndex: { width: 2, height: 12, backgroundColor: colors.accent },
   knob: {
-    width: 32,
-    height: 42,
-    borderRadius: 3,
+    width: GRIP_WIDTH,
+    height: 24,
+    borderRadius: 2,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    backgroundColor: colors.black,
+    borderColor: colors.textMuted,
+    backgroundColor: colors.hud,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
