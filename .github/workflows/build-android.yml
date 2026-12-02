@@ -43,7 +43,8 @@ jobs:
         run: npm ci
 
       - name: Validate application before publishing
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: v')
+        if: >-
+          ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: v') }}
         run: |
           npm run typecheck
           npm run lint
@@ -80,7 +81,8 @@ jobs:
 
   publish:
     name: Publish versioned APK
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: v')
+    if: >-
+      ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: v') }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
