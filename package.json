@@ -1,6 +1,6 @@
 {
   "name": "pose-ghost",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Pinterest-style pose and framing reference overlay for your camera.",
   "license": "MIT",

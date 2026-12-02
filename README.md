@@ -4,7 +4,7 @@
 
 An offline camera app that overlays a translucent reference image on top of your live camera preview so you can align poses and framing before taking a shot. Everything runs locally on your device—no accounts, no cloud, and no uploads.
 
-[**Download APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [All releases](https://github.com/cognitivee/poseghost/releases)
+[**Download APK (latest, arm64)**](https://github.com/cognitivee/poseghost/releases/latest) · [All releases](https://github.com/cognitivee/poseghost/releases)
 
 
 ## Screenshots
@@ -17,18 +17,16 @@ An offline camera app that overlays a translucent reference image on top of your
 
 The reference library follows Android system colors on supported devices; the camera stays neutral, with a graduated opacity ruler and subtle haptic feedback.
 
-The screenshots below show the current source version. The published v0.1.0 APK still uses the earlier interface.
-
 ---
 
 ## Installation & Usage
 
 ### Install on Android
-1. Download the [APK](releases/poseghost-0.1.0-arm64-v8a.apk) on your phone.
+1. Download the [APK](https://github.com/cognitivee/poseghost/releases/latest) on your phone.
 2. Allow installation from unknown sources when prompted by your browser or file manager.
 3. Open **PoseGhost** and grant camera and storage permissions.
 
-**Requirements:** Android 7.0+, `arm64` CPU; APK download ~47 MB (additional installation space required).
+**Requirements:** Android 7.0+, `arm64` CPU. APK size varies by release (additional installation space required).
 
 ### How it works
 1. **Select a reference:** Pick an image from your gallery or use one of the four original pose illustrations.

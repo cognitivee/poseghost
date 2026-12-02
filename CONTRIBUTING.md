@@ -69,16 +69,11 @@ Samples must be original illustrations drawn by the script — no third-party ph
 
 ## Releasing the APK
 
-The end-user build lives in `releases/` and is attached to a GitHub release. It is a `release` variant built for `arm64-v8a` and signed with the debug keystore, so it installs without extra setup:
+Public APKs are distributed through GitHub Releases. The existing v0.1.0 binary is retained in `releases/` for compatibility with old links.
 
-```bash
-npx expo prebuild
-cd android
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
-cp app/build/outputs/apk/release/app-release.apk ../releases/poseghost-0.1.0-arm64-v8a.apk
-```
+Bump `expo.version` and `expo.android.versionCode` in `app.json`, plus the version fields in `package.json` and `package-lock.json`. Commit to main with the exact subject `release: vX.Y.Z`. The Android workflow checks TypeScript and ESLint, builds the standalone ARM64 APK, checks its metadata and checksum, and publishes the versioned APK and SHA256SUMS after a successful build. Existing releases are never overwritten. Ordinary pushes produce test artifacts only.
 
-Bump `version` in `app.json` and `versionName` in the generated Gradle file together, then update the filename in all four READMEs.
+The APK currently uses the debug keystore; do not change the signing key without planning migration for existing installations.
 
 ## Documentation
 

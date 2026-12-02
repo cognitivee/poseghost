@@ -4,7 +4,7 @@
 
 一款离线相机应用，可将半透明参考图叠加在实时取景画面上，方便在拍摄前对齐姿势与构图。所有处理均在本地完成，无需账号、不联网、不上传任何照片。
 
-[**下载 APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [所有版本](https://github.com/cognitivee/poseghost/releases)
+[**下载 APK（最新版，arm64）**](https://github.com/cognitivee/poseghost/releases/latest) · [所有版本](https://github.com/cognitivee/poseghost/releases)
 
 
 ## 界面截图
@@ -17,18 +17,16 @@
 
 参考图库在兼容设备上采用 Android 系统配色；取景界面保持中性色，提供带刻度的透明度调节与轻微触觉反馈。
 
-以下截图展示当前源码版本。已发布的 v0.1.0 APK 仍使用旧版界面。
-
 ---
 
 ## 安装与使用
 
 ### 安装到 Android
-1. 在手机上下载 [APK](releases/poseghost-0.1.0-arm64-v8a.apk)。
+1. 在手机上下载 [APK](https://github.com/cognitivee/poseghost/releases/latest)。
 2. 出现风险提示时，允许浏览器或文件管理器安装未知来源应用。
 3. 打开 **PoseGhost**，授予相机和存储权限。
 
-**系统要求：** Android 7.0+，`arm64` 处理器；APK 下载约 47 MB（安装需要额外空间）。
+**系统要求：** Android 7.0+，`arm64` 处理器；APK 大小因版本而异（安装需要额外空间）。.
 
 ### 使用流程
 1. **选择参考图：** 从相册选取照片，或使用应用内置的四幅原创姿势插画。

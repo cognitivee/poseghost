@@ -4,7 +4,7 @@
 
 Aplicación de cámara offline que superpone una imagen de referencia semitransparente sobre la vista previa en vivo para alinear poses y encuadres antes de tomar la foto. Todo funciona de forma local en el teléfono: sin cuentas, sin nube y sin subir archivos.
 
-[**Descargar APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [Todas las versiones](https://github.com/cognitivee/poseghost/releases)
+[**Descargar APK (última versión, arm64)**](https://github.com/cognitivee/poseghost/releases/latest) · [Todas las versiones](https://github.com/cognitivee/poseghost/releases)
 
 
 ## Capturas
@@ -17,18 +17,16 @@ Aplicación de cámara offline que superpone una imagen de referencia semitransp
 
 La biblioteca de referencias adopta los colores del sistema Android en dispositivos compatibles; la cámara mantiene tonos neutros, con una regla de opacidad graduada y respuesta háptica discreta.
 
-Las capturas muestran la versión actual del código. El APK publicado v0.1.0 todavía utiliza la interfaz anterior.
-
 ---
 
 ## Instalación y uso
 
 ### Instalar en Android
-1. Descarga el [APK](releases/poseghost-0.1.0-arm64-v8a.apk) desde tu teléfono.
+1. Descarga el [APK](https://github.com/cognitivee/poseghost/releases/latest) desde tu teléfono.
 2. Permite la instalación desde orígenes desconocidos cuando te lo pida el navegador o el gestor de archivos.
 3. Abre **PoseGhost** y concede permisos de cámara y almacenamiento.
 
-**Requisitos:** Android 7.0+, CPU `arm64`; descarga de ~47 MB (se necesita espacio adicional para instalar).
+**Requisitos:** Android 7.0+, CPU `arm64`. El tamaño del APK varía según la versión (se necesita espacio adicional para instalar).
 
 ### Cómo funciona
 1. **Elige una referencia:** Selecciona una foto de tu galería o usa una de las cuatro ilustraciones originales de poses.
