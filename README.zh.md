@@ -6,6 +6,19 @@
 
 [**下载 APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [所有版本](https://github.com/cognitivee/poseghost/releases)
 
+
+## 界面截图
+
+<p align="center">
+  <img src="docs/screenshots/import.png" width="30%" alt="参考图库" />
+  <img src="docs/screenshots/camera.png" width="30%" alt="实时取景" />
+  <img src="docs/screenshots/compare.png" width="30%" alt="拍摄对比" />
+</p>
+
+参考图库在兼容设备上采用 Android 系统配色；取景界面保持中性色，提供带刻度的透明度调节与轻微触觉反馈。
+
+以下截图展示当前源码版本。已发布的 v0.1.0 APK 仍使用旧版界面。
+
 ---
 
 ## 安装与使用
@@ -18,7 +31,7 @@
 **系统要求：** Android 7.0+，`arm64` 处理器；APK 下载约 47 MB（安装需要额外空间）。
 
 ### 使用流程
-1. **选择参考图：** 从相册选取照片，或使用应用内置的四个人像剪影。
+1. **选择参考图：** 从相册选取照片，或使用应用内置的四幅原创姿势插画。
 2. **调整叠加层：** 单指拖动位置，双指捏合缩放，双指旋转角度。若参考图为对镜自拍，可点击**镜像**按钮；若画面偏移过多，可点击**重置**。
 3. **调节透明度：** 拖动滑块（5%–95%）以便看清取景画面中的自己；构图确认后**锁定**叠加层，避免误触并将双指缩放交给相机变焦。
 4. **拍摄与对比：** 按传感器支持的最大分辨率拍照（支持闪光灯、三分构图线、前后摄切换，以及设备支持时的硬件 HDR）。拍摄后可通过前后对比滑块检查效果，再保存至相册或分享。 对比界面保留拍摄时参考图的位置、缩放、旋转与镜像状态。
@@ -41,10 +54,9 @@
 ```text
 App.tsx                        根级 Provider 与 Native Stack (Import -> Camera -> Compare)
 src/
-├── assets/samples.ts          内置参考剪影（1080×1350 PNG）
+├── assets/samples.ts          内置参考姿势插画（1080×1350 PNG）
 ├── components/
 │   ├── BeforeAfterSlider.tsx  基于 Reanimated 的前后对比滑块
-│   ├── Bezel.tsx              双层边框容器
 │   ├── CameraControls.tsx     快门、透明度、闪光灯、镜像、锁定、重置、前后摄切换
 │   ├── GhostOverlay.tsx       并行平移、焦点缩放与旋转 worklet
 │   ├── GridOverlay.tsx        三分构图辅助线
@@ -85,7 +97,7 @@ npm start                # 启动 Metro 服务
 | `npm run prebuild` | 根据 `app.json` 重新生成原生目录 |
 | `npm run typecheck` | 运行 TypeScript 类型检查（`tsc --noEmit`） |
 | `npm run lint` | 运行 ESLint |
-| `npm run assets` | 重新生成图标、噪点纹理与剪影（需 Python 3 + Pillow） |
+| `npm run assets` | 重新生成图标、噪点纹理与姿势插画（需 Python 3 + Pillow） |
 
 ### 构建 Release APK
 `npx expo prebuild` 默认使用 debug keystore 对 `release` 变体签名，生成后可直接安装到真机：
@@ -124,4 +136,4 @@ GitHub Actions 执行 TypeScript、ESLint 和 Expo Doctor 检查。[Android 测�
 ## 参与贡献与许可
 
 欢迎提交 Pull Request，提交前请先阅读 [CONTRIBUTING.md](./CONTRIBUTING.md)。  
-基于 **MIT** 协议开源。图标与示例剪影均由 `scripts/generate-assets.py` 生成，不包含第三方素材。
+基于 **MIT** 协议开源。图标与示例姿势插画均由 `scripts/generate-assets.py` 生成，不包含第三方素材。

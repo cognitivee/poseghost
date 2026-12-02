@@ -6,6 +6,19 @@ Aplicación de cámara offline que superpone una imagen de referencia semitransp
 
 [**Descargar APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [Todas las versiones](https://github.com/cognitivee/poseghost/releases)
 
+
+## Capturas
+
+<p align="center">
+  <img src="docs/screenshots/import.png" width="30%" alt="Biblioteca de referencias" />
+  <img src="docs/screenshots/camera.png" width="30%" alt="Cámara en vivo" />
+  <img src="docs/screenshots/compare.png" width="30%" alt="Comparación" />
+</p>
+
+La biblioteca de referencias adopta los colores del sistema Android en dispositivos compatibles; la cámara mantiene tonos neutros, con una regla de opacidad graduada y respuesta háptica discreta.
+
+Las capturas muestran la versión actual del código. El APK publicado v0.1.0 todavía utiliza la interfaz anterior.
+
 ---
 
 ## Instalación y uso
@@ -18,7 +31,7 @@ Aplicación de cámara offline que superpone una imagen de referencia semitransp
 **Requisitos:** Android 7.0+, CPU `arm64`; descarga de ~47 MB (se necesita espacio adicional para instalar).
 
 ### Cómo funciona
-1. **Elige una referencia:** Selecciona una foto de tu galería o usa una de las cuatro siluetas incluidas en la app.
+1. **Elige una referencia:** Selecciona una foto de tu galería o usa una de las cuatro ilustraciones originales de poses.
 2. **Ajusta la guía:** Arrastra para mover, pellizca para escalar y gira con dos dedos para rotar. Usa el botón **espejo** para fotos tomadas frente a un espejo, o **reset** si la imagen se sale de pantalla.
 3. **Regula la opacidad:** Baja el deslizador (5%–95%) hasta verte detrás de la guía y **bloquea** la capa para evitar movimientos accidentales y liberar el gesto de pellizco para el zoom de la cámara.
 4. **Captura y compara:** Dispara a la máxima resolución que soporte el sensor (con flash, cuadrícula de tercios, cambio de cámara frontal/trasera y HDR por hardware si el equipo lo soporta). Revisa el resultado con el deslizador antes/después para guardarlo o compartirlo. El comparador conserva la posición, escala, rotación y espejo de la referencia al capturar.
@@ -44,7 +57,6 @@ src/
 ├── assets/samples.ts          Siluetas de referencia incluidas (PNG 1080×1350)
 ├── components/
 │   ├── BeforeAfterSlider.tsx  Comparador antes/después con Reanimated
-│   ├── Bezel.tsx              Contenedor con marco
 │   ├── CameraControls.tsx     Obturador, opacidad, flash, espejo, bloqueo, reset, cambio de cámara
 │   ├── GhostOverlay.tsx       Worklets simultáneos de paneo, pellizco focal y rotación
 │   ├── GridOverlay.tsx        Guías de regla de tercios
@@ -85,7 +97,7 @@ npm start                # Inicia Metro bundler
 | `npm run prebuild` | Regenera las carpetas nativas desde `app.json` |
 | `npm run typecheck` | Comprobación de tipos (`tsc --noEmit`) |
 | `npm run lint` | Ejecuta ESLint |
-| `npm run assets` | Regenera iconos, grano y siluetas (requiere Python 3 + Pillow) |
+| `npm run assets` | Regenera iconos, grano y ilustraciones de poses (requiere Python 3 + Pillow) |
 
 ### Compilar el APK de release
 `npx expo prebuild` firma la variante `release` con el keystore de debug para poder instalarla directamente en cualquier dispositivo:
@@ -119,9 +131,9 @@ El proyecto usa VisionCamera v5, cuya API cambia respecto a los tutoriales de v4
 ### Permisos y limitaciones
 - **Permisos:** Usa `CAMERA` y `READ_MEDIA_IMAGES` (Android) / `NSCameraUsageDescription` y `NSPhotoLibrary*UsageDescription` (iOS). No solicita micrófono porque no graba video.
 - **Limitaciones:** Solo fotografía (sin video, RAW ni ráfaga); el HDR depende de que el hardware reporte `supportsPhotoHDR`; el APK solo compila para `arm64-v8a`; iOS está configurado pero sin probar en hardware real.
-- **Verificación:** Probado en un Motorola Edge 60 (Android) a resolución 4096×3072 (`npm run typecheck`, `npm run lint`, `npx expo-doctor` y `npx expo export --platform android`).
+- **Verificación:** Probado en un Motorola Edge 60 (Android) a resolución 4096×3072 (`npm run typecheck`, `npm run lint`).
 
 ## Contribuir y licencia
 
 Los pull requests son bienvenidos; revisa [CONTRIBUTING.md](./CONTRIBUTING.md) antes de abrir uno.  
-Licencia **MIT**. Los iconos y siluetas se generan con `scripts/generate-assets.py`, sin recursos de terceros.
+Licencia **MIT**. Los iconos y ilustraciones de poses se generan con `scripts/generate-assets.py`, sin recursos de terceros.
