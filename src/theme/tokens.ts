@@ -11,7 +11,7 @@ export const spacing = {
 
 export const control = {
   toolbarButton: 48,
-  shutter: 52,
+  shutter: 56,
   shutterRing: 66,
   opacitySliderHeight: 48,
 } as const;

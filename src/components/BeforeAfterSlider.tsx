@@ -15,12 +15,14 @@ import Animated, {
 
 import { colors } from '@/theme';
 import type { OverlayTransform } from '@/types/camera';
+import { projectReference } from '@/utils/comparisonGeometry';
 
 interface BeforeAfterSliderProps {
   referenceUri: string;
   captureUri: string;
   referenceTransform: OverlayTransform;
   referenceMirrored: boolean;
+  referenceViewport?: { width: number; height: number };
   width: number;
   height: number;
 }
@@ -39,9 +41,16 @@ export function BeforeAfterSlider({
   captureUri,
   referenceTransform,
   referenceMirrored,
+  referenceViewport,
   width,
   height,
 }: BeforeAfterSliderProps) {
+  const frame = { width, height };
+  const viewport = referenceViewport && referenceViewport.width > 0 && referenceViewport.height > 0
+    ? referenceViewport
+    : frame;
+  const placement = projectReference(referenceTransform, viewport, frame);
+
   const reveal = useSharedValue(0.5);
   const [revealPercent, setRevealPercent] = useState(50);
 
@@ -78,6 +87,11 @@ export function BeforeAfterSlider({
     transform: [{ translateX: reveal.value * width - 1 }],
   }));
 
+  const gripStyle = useAnimatedStyle(() => {
+    const center = reveal.value * width;
+    return { transform: [{ translateX: Math.max(16, Math.min(width - 16, center)) - center }] };
+  });
+
   return (
     <GestureDetector gesture={pan}>
       <View
@@ -100,11 +114,14 @@ export function BeforeAfterSlider({
           <Image
             source={{ uri: referenceUri }}
             style={{
-              width,
-              height,
+              position: 'absolute',
+              width: placement.width,
+              height: placement.height,
+              left: placement.left,
+              top: placement.top,
               transform: [
-                { translateX: referenceTransform.translateX * width },
-                { translateY: referenceTransform.translateY * height },
+                { translateX: placement.translateX },
+                { translateY: placement.translateY },
                 { rotate: `${referenceTransform.rotation}deg` },
                 { scale: referenceTransform.scale },
                 { scaleX: referenceMirrored ? -1 : 1 },
@@ -116,10 +133,10 @@ export function BeforeAfterSlider({
         </Animated.View>
 
         <Animated.View style={[styles.handle, handleStyle]} pointerEvents="none">
-          <View style={styles.knob}>
+          <Animated.View style={[styles.knob, gripStyle]}>
             <CaretLeft size={12} weight="bold" color={colors.textPrimary} />
             <CaretRight size={12} weight="bold" color={colors.textPrimary} />
-          </View>
+          </Animated.View>
         </Animated.View>
       </View>
     </GestureDetector>
@@ -140,7 +157,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: 0,
-    width: 3,
+    width: 2,
     backgroundColor: colors.textPrimary,
     borderRightWidth: 1,
     borderRightColor: colors.black,
@@ -148,11 +165,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   knob: {
-    width: 36,
-    height: 26,
+    width: 32,
+    height: 42,
     borderRadius: 3,
-    borderWidth: 1,
-    borderColor: colors.textPrimary,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
     backgroundColor: colors.black,
     flexDirection: 'row',
     alignItems: 'center',

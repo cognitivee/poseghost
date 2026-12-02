@@ -1,13 +1,12 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as ImagePicker from 'expo-image-picker';
-import { ImageSquare } from 'phosphor-react-native';
+import { CaretRight, ImageSquare } from 'phosphor-react-native';
 import { useCallback, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SAMPLE_POSES, type SamplePose } from '@/assets/samples';
-import { ActionButton } from '@/components/ActionButton';
 import { colors, spacing, typography } from '@/theme';
 import type { ReferenceImage } from '@/types/media';
 import type { RootStackParamList } from '@/types/navigation';
@@ -80,21 +79,25 @@ export function ImportScreen({ navigation }: ImportScreenProps) {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" hidden={false} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.wordmark}>PoseGhost</Text>
-        <View style={styles.import}>
-          <Text accessibilityRole="header" style={styles.title}>Choose a reference</Text>
-          <ActionButton
-            label={isPicking ? 'Opening photo library…' : 'Import a photo'}
-            Icon={ImageSquare}
-            onPress={pickFromLibrary}
-            loading={isPicking}
-            style={styles.importButton}
-          />
-        </View>
+        <Text accessibilityRole="header" style={styles.wordmark}>PoseGhost</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ busy: isPicking, disabled: isPicking }}
+          accessibilityLabel="Import a photo"
+          onPress={pickFromLibrary}
+          disabled={isPicking}
+          style={({ pressed }) => [styles.import, pressed && styles.pressed]}
+        >
+          {isPicking
+            ? <ActivityIndicator size="small" color={colors.ink} />
+            : <ImageSquare size={22} color={colors.ink} />}
+          <Text style={styles.importLabel}>{isPicking ? 'Opening library…' : 'Import a photo'}</Text>
+          <CaretRight size={16} color={colors.ink} />
+        </Pressable>
 
-        <Text accessibilityRole="header" style={styles.section}>Built-in poses</Text>
+        <Text accessibilityRole="header" style={styles.section}>Pose studies</Text>
         <View style={styles.sheet}>
           {SAMPLE_POSES.map((sample) => (
             <Pressable
@@ -105,7 +108,7 @@ export function ImportScreen({ navigation }: ImportScreenProps) {
               disabled={isPicking}
               style={({ pressed }) => [styles.sample, pressed && styles.pressed]}
             >
-              <View style={styles.mount}>
+              <View style={[styles.mount, { aspectRatio: sample.aspectRatio }]}>
                 <Image source={sample.source} style={styles.photo} resizeMode="contain" accessible={false} />
               </View>
               <Text style={styles.caption}>{sample.label}</Text>
@@ -118,40 +121,41 @@ export function ImportScreen({ navigation }: ImportScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.paper },
+  screen: { flex: 1, backgroundColor: colors.background },
   content: {
     width: '100%',
-    maxWidth: 560,
+    maxWidth: 520,
     alignSelf: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.lg,
   },
-  wordmark: {
-    ...typography.label,
-    color: colors.ink,
-    marginTop: spacing.md,
-    marginBottom: spacing.lg,
-    alignSelf: 'flex-start',
-    borderBottomWidth: 2,
-    borderBottomColor: colors.paperMark,
-    paddingBottom: spacing.xxs,
+  wordmark: { ...typography.title, color: colors.textPrimary, marginBottom: spacing.md },
+  import: {
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.sm,
+    backgroundColor: colors.textPrimary,
+    borderRadius: 3,
   },
-  import: { gap: spacing.sm },
-  title: { ...typography.title, color: colors.ink },
-  importButton: { backgroundColor: colors.ink },
+  importLabel: { ...typography.label, flex: 1, color: colors.ink },
   section: {
     ...typography.label,
-    color: colors.ink,
+    color: colors.textSecondary,
     marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.paperRule,
-    paddingTop: spacing.sm,
+    marginBottom: spacing.xs,
   },
-  sheet: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.md },
-  sample: { width: '48%' },
-  mount: { aspectRatio: 1, backgroundColor: colors.surfaceElevated, padding: spacing.xs },
+  sheet: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm },
+  sample: { width: '49%' },
+  mount: { backgroundColor: colors.surfaceElevated, overflow: 'hidden' },
   photo: { width: '100%', height: '100%' },
-  caption: { ...typography.caption, color: colors.ink, marginTop: spacing.xxs },
-  pressed: { opacity: 0.65 },
+  caption: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    paddingHorizontal: spacing.xxs,
+    marginTop: spacing.xxs,
+  },
+  pressed: { opacity: 0.68 },
 });

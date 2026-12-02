@@ -60,6 +60,8 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
     isActive: isFocused,
   });
 
+  const [referenceViewport, setReferenceViewport] = useState({ width: 0, height: 0 });
+
   const zoomOrigin = useSharedValue(1);
   const { canRequestPermission, hasPermission, requestPermission } = camera;
 
@@ -79,6 +81,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
         ...photo,
         referenceTransform: transformAtShutter,
         referenceMirrored: mirroredAtShutter,
+        referenceViewport,
       };
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       navigation.navigate('Compare', { reference, capture });
@@ -88,7 +91,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
         cause instanceof Error ? cause.message : 'The camera did not return a photo.',
       );
     }
-  }, [camera, mirrored, navigation, reference, referenceTransform]);
+  }, [camera, mirrored, navigation, reference, referenceTransform, referenceViewport]);
 
   const handleNativeCamera = useCallback(async () => {
     const transformAtShutter = referenceTransform.value;
@@ -167,7 +170,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
 
   return (
     <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <StatusBar hidden />
+      <StatusBar style="light" hidden={false} />
 
       <View style={{ paddingTop: insets.top }}>
         <TopToolbar
@@ -186,7 +189,12 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
         />
       </View>
 
-      <View style={styles.preview}>
+      <View
+        style={styles.preview}
+        onLayout={({ nativeEvent: { layout: { width, height } } }) => {
+          setReferenceViewport({ width, height });
+        }}
+      >
         <GestureDetector gesture={zoomGesture}>
           <View style={StyleSheet.absoluteFill}>
             {camera.device && hasPermission ? (

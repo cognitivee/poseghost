@@ -19,13 +19,14 @@ type SaveState = 'idle' | 'saving' | 'saved';
 
 export function CompareScreen({ route, navigation }: CompareScreenProps) {
   const { reference, capture } = route.params;
+  const [legendHeight, setLegendHeight] = useState(0);
   const [stage, setStage] = useState({ width: 0, height: 0 });
 
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [isSharing, setIsSharing] = useState(false);
 
   const aspectRatio = capture.width > 0 && capture.height > 0 ? capture.width / capture.height : 0.75;
-  const frameWidth = Math.min(stage.width, stage.height * aspectRatio);
+  const frameWidth = Math.min(stage.width, Math.max(0, stage.height - legendHeight) * aspectRatio);
   const frameHeight = frameWidth / aspectRatio;
 
   const measureStage = useCallback((event: LayoutChangeEvent) => {
@@ -95,17 +96,21 @@ export function CompareScreen({ route, navigation }: CompareScreenProps) {
         <Text style={styles.dimensions}>{capture.width} × {capture.height}</Text>
       </View>
 
-      <View style={styles.legend}>
-        <Text style={styles.legendLabel}>Reference</Text>
-        <Text style={styles.legendLabel}>Photo</Text>
-      </View>
       <View style={styles.stage} onLayout={measureStage}>
+        <View
+          style={[styles.legend, { width: frameWidth || stage.width }]}
+          onLayout={(event) => setLegendHeight(event.nativeEvent.layout.height)}
+        >
+          <Text style={styles.legendLabel}>Reference</Text>
+          <Text style={styles.legendLabel}>Photo</Text>
+        </View>
         {frameWidth > 0 ? (
           <BeforeAfterSlider
             referenceUri={reference.uri}
             captureUri={capture.uri}
             referenceTransform={capture.referenceTransform}
             referenceMirrored={capture.referenceMirrored}
+            referenceViewport={capture.referenceViewport}
             width={frameWidth}
             height={frameHeight}
           />
@@ -154,8 +159,7 @@ const styles = StyleSheet.create({
   legend: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.xs,
     paddingVertical: spacing.xs,
   },
   legendLabel: { ...typography.caption, color: colors.textSecondary },

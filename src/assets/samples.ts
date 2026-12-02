@@ -24,25 +24,25 @@ const SAMPLE_ASPECT_RATIO = SAMPLE_WIDTH / SAMPLE_HEIGHT;
 export const SAMPLE_POSES: readonly SamplePose[] = [
   {
     id: 'standing-contrapposto',
-    label: 'Standing',
+    label: 'Weight shift',
     aspectRatio: SAMPLE_ASPECT_RATIO,
     source: require('../../assets/samples/standing-contrapposto.png'),
   },
   {
     id: 'walking-stride',
-    label: 'Walking',
+    label: 'Mid-stride',
     aspectRatio: SAMPLE_ASPECT_RATIO,
     source: require('../../assets/samples/walking-stride.png'),
   },
   {
     id: 'arms-raised',
-    label: 'Arms up',
+    label: 'Overhead reach',
     aspectRatio: SAMPLE_ASPECT_RATIO,
     source: require('../../assets/samples/arms-raised.png'),
   },
   {
     id: 'half-body-portrait',
-    label: 'Portrait',
+    label: 'Hand to collar',
     aspectRatio: SAMPLE_ASPECT_RATIO,
     source: require('../../assets/samples/half-body-portrait.png'),
   },

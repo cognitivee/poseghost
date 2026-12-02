@@ -1,5 +1,5 @@
 import type { Icon } from 'phosphor-react-native';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, control, typography } from '@/theme';
 
@@ -35,9 +35,10 @@ export function IconButton({
       {busy ? (
         <ActivityIndicator size="small" color={color} />
       ) : (
-        <Icon size={22} weight={active ? 'fill' : 'regular'} color={color} />
+        <Icon size={22} weight="regular" color={color} />
       )}
       {caption ? <Text style={[styles.caption, { color }]}>{caption}</Text> : null}
+      {active && !caption ? <View style={styles.selection} /> : null}
     </Pressable>
   );
 }
@@ -49,6 +50,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  selection: { position: 'absolute', bottom: 5, width: 10, height: 2, backgroundColor: colors.accent },
   caption: { ...typography.caption, textAlign: 'center' },
   pressed: { backgroundColor: colors.surfaceElevated },
 });

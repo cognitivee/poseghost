@@ -61,11 +61,11 @@ All three must be clean. If you touched native config, also run `npx expo prebui
 
 ## Adding a sample pose
 
-1. Add a `Pose(...)` entry to `POSES` in `scripts/generate-assets.py` (segments are capsules in a 1080×1350 canvas).
-2. Run `npm run assets`.
+1. Add an entry to `POSES` in `scripts/generate-assets.py`. Each layer uses a tone and a closed contour on a 216×270 drawing grid.
+2. Run `npm run assets -- --samples-only` to write the transparent 1080×1350 PNGs.
 3. Register the file in `src/assets/samples.ts` with its `SampleId`, label and aspect ratio.
 
-Samples must be original silhouettes drawn by the script — no third-party photos, so the MIT license stays valid.
+Samples must be original illustrations drawn by the script — no third-party photos, so the MIT license stays valid.
 
 ## Releasing the APK
 

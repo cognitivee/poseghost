@@ -88,11 +88,13 @@ export function CameraControls({
           accessibilityRole="button"
           accessibilityLabel="Take photo"
           accessibilityState={{ disabled: isCapturing || !isReady, busy: isCapturing }}
-          style={({ pressed }) => [styles.ring, !isReady && !isCapturing && styles.idle, pressed && styles.pressed]}
+          style={[styles.ring, !isReady && !isCapturing && styles.idle]}
         >
-          <View style={styles.core}>
-            {isCapturing ? <ActivityIndicator color={colors.ink} /> : null}
-          </View>
+          {({ pressed }) => (
+            <View style={[styles.core, pressed && styles.corePressed]}>
+              {isCapturing ? <ActivityIndicator color={colors.ink} /> : null}
+            </View>
+          )}
         </Pressable>
         <View style={styles.side}>
           <IconButton Icon={ArrowsClockwise} label="Switch camera" caption="Flip camera" onPress={onFlipCamera} />
@@ -122,7 +124,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   idle: { opacity: 0.4 },
-  pressed: { opacity: 0.66 },
+  corePressed: { backgroundColor: colors.textSecondary, transform: [{ scale: 0.92 }] },
   core: {
     width: control.shutter,
     height: control.shutter,

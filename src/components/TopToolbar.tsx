@@ -1,4 +1,4 @@
-import { Camera, CaretLeft, GridFour } from 'phosphor-react-native';
+import { Camera, CaretLeft, GridNine } from 'phosphor-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
@@ -31,7 +31,7 @@ export function TopToolbar({
 }: TopToolbarProps) {
   const hdrActive = hdrEnabled && hdrSupported;
   let hdrStatus = 'Off';
-  if (!hdrSupported) hdrStatus = 'Unavailable';
+  if (!hdrSupported) hdrStatus = 'N/A';
   else if (hdrPending) hdrStatus = 'Applying…';
   else if (hdrActive) hdrStatus = 'On';
   else if (hdrRequested) hdrStatus = 'Inactive';
@@ -63,12 +63,12 @@ export function TopToolbar({
           }}
           style={({ pressed }) => [styles.hdr, pressed && styles.pressed]}
         >
-          <Text style={[styles.hdrLabel, hdrActive && styles.active]}>HDR</Text>
-          <Text style={styles.hdrStatus}>{hdrStatus}</Text>
+          <Text style={[styles.hdrLabel, !hdrSupported && styles.unavailable, hdrActive && styles.active]}>HDR</Text>
+          <Text style={[styles.hdrStatus, hdrPending && styles.active]}>{hdrStatus}</Text>
         </Pressable>
 
         <IconButton
-          Icon={GridFour}
+          Icon={GridNine}
           label="Rule of thirds grid"
           onPress={onToggleGrid}
           active={gridEnabled}
@@ -95,13 +95,16 @@ const styles = StyleSheet.create({
   group: { flexDirection: 'row', alignItems: 'center' },
   hdr: {
     minHeight: control.toolbarButton,
-    minWidth: 76,
+    minWidth: 108,
+    flexDirection: 'row',
+    gap: spacing.xxs,
     paddingHorizontal: spacing.xs,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
   },
   pressed: { backgroundColor: colors.surfaceElevated },
   hdrLabel: { ...typography.label, color: colors.textPrimary },
   hdrStatus: { ...typography.caption, color: colors.textMuted },
+  unavailable: { color: colors.textMuted },
   active: { color: colors.accent },
 });
