@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, type ImageSourcePropType, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -10,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { overlay as overlayTokens } from '@/theme';
+import type { OverlayTransform } from '@/types/camera';
 
 const SPRING = { damping: 20, stiffness: 180, mass: 0.6 } as const;
 const FLIP_DURATION = 180;
@@ -18,6 +20,7 @@ export interface GhostOverlayProps {
   source: ImageSourcePropType;
   /** Driven by the opacity slider; kept as a shared value to stay off the JS thread. */
   opacity: SharedValue<number>;
+  transform: SharedValue<OverlayTransform>;
   locked: boolean;
   mirrored: boolean;
   /** Bump this number to animate the overlay back to its original placement. */
@@ -43,6 +46,7 @@ function clamp(value: number, min: number, max: number): number {
 export function GhostOverlay({
   source,
   opacity,
+  transform,
   locked,
   mirrored,
   resetKey,
@@ -70,6 +74,19 @@ export function GhostOverlay({
   useEffect(() => {
     mirror.value = withTiming(mirrored ? -1 : 1, { duration: FLIP_DURATION });
   }, [mirror, mirrored]);
+
+  useAnimatedReaction(
+    () => ({
+      translateX: translateX.value / Math.max(container.value.width, 1),
+      translateY: translateY.value / Math.max(container.value.height, 1),
+      scale: scale.value,
+      rotation: rotation.value,
+    }),
+    (next) => {
+      transform.value = next;
+    },
+    [transform],
+  );
 
   useEffect(() => {
     if (resetKey === 0) return;

@@ -9,6 +9,8 @@ interface TopToolbarProps {
   gridEnabled: boolean;
   onToggleGrid: () => void;
   hdrEnabled: boolean;
+  hdrRequested: boolean;
+  hdrPending: boolean;
   hdrSupported: boolean;
   onToggleHdr: () => void;
   onNativeCamera: () => void;
@@ -20,6 +22,8 @@ export function TopToolbar({
   gridEnabled,
   onToggleGrid,
   hdrEnabled,
+  hdrRequested,
+  hdrPending,
   hdrSupported,
   onToggleHdr,
   onNativeCamera,
@@ -36,11 +40,26 @@ export function TopToolbar({
           onPress={onToggleHdr}
           disabled={!hdrSupported}
           accessibilityRole="switch"
-          accessibilityLabel="Hardware HDR"
-          accessibilityState={{ checked: hdrActive, disabled: !hdrSupported }}
+          accessibilityLabel={
+            !hdrSupported
+              ? 'Hardware HDR is unavailable'
+              : hdrPending
+                ? 'Hardware HDR status pending'
+                : hdrActive
+                  ? 'Hardware HDR is active'
+                  : hdrRequested
+                    ? 'Hardware HDR was requested but is not active'
+                    : 'Hardware HDR is off'
+          }
+          accessibilityState={{
+            checked: hdrActive,
+            disabled: !hdrSupported,
+            busy: hdrPending,
+          }}
           style={({ pressed }) => [
             styles.pill,
             hdrActive && styles.pillActive,
+            hdrPending && styles.pillPending,
             !hdrSupported && styles.pillDisabled,
             pressed && styles.pillPressed,
           ]}
@@ -91,6 +110,9 @@ const styles = StyleSheet.create({
   },
   pillActive: {
     backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  pillPending: {
     borderColor: colors.accent,
   },
   pillDisabled: {

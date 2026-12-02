@@ -4,7 +4,7 @@
 
 Aplicación de cámara offline que superpone una imagen de referencia semitransparente sobre la vista previa en vivo para alinear poses y encuadres antes de tomar la foto. Todo funciona de forma local en el teléfono: sin cuentas, sin nube y sin subir archivos.
 
-[**Descargar APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [Todas las versiones](releases/)
+[**Descargar APK (v0.1.0, arm64)**](releases/poseghost-0.1.0-arm64-v8a.apk) · [Todas las versiones](https://github.com/cognitivee/poseghost/releases)
 
 ---
 
@@ -15,13 +15,13 @@ Aplicación de cámara offline que superpone una imagen de referencia semitransp
 2. Permite la instalación desde orígenes desconocidos cuando te lo pida el navegador o el gestor de archivos.
 3. Abre **PoseGhost** y concede permisos de cámara y almacenamiento.
 
-**Requisitos:** Android 7.0+, CPU `arm64` (~2019 en adelante), ~47 MB de espacio libre.
+**Requisitos:** Android 7.0+, CPU `arm64`; descarga de ~47 MB (se necesita espacio adicional para instalar).
 
 ### Cómo funciona
 1. **Elige una referencia:** Selecciona una foto de tu galería o usa una de las cuatro siluetas incluidas en la app.
 2. **Ajusta la guía:** Arrastra para mover, pellizca para escalar y gira con dos dedos para rotar. Usa el botón **espejo** para fotos tomadas frente a un espejo, o **reset** si la imagen se sale de pantalla.
 3. **Regula la opacidad:** Baja el deslizador (5%–95%) hasta verte detrás de la guía y **bloquea** la capa para evitar movimientos accidentales y liberar el gesto de pellizco para el zoom de la cámara.
-4. **Captura y compara:** Dispara a la máxima resolución que soporte el sensor (con flash, cuadrícula de tercios, cambio de cámara frontal/trasera y HDR por hardware si el equipo lo soporta). Revisa el resultado con el deslizador antes/después para guardarlo o compartirlo.
+4. **Captura y compara:** Dispara a la máxima resolución que soporte el sensor (con flash, cuadrícula de tercios, cambio de cámara frontal/trasera y HDR por hardware si el equipo lo soporta). Revisa el resultado con el deslizador antes/después para guardarlo o compartirlo. El comparador conserva la posición, escala, rotación y espejo de la referencia al capturar.
 
 > **Nota:** Si el pipeline de cámara de tu teléfono da problemas con la vista personalizada, usa el botón de **cámara nativa** en la barra superior para tomar la foto con la app de cámara del sistema.
 
@@ -70,7 +70,7 @@ sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
 ### Ejecución local
 
 ```bash
-npm install
+npm ci
 npx expo prebuild        # Genera los proyectos nativos android/ e ios/
 npm run android          # Compila e instala el dev client
 npm start                # Inicia Metro bundler
@@ -98,6 +98,9 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleRelease -PreactNat
 
 Ruta de salida: `android/app/build/outputs/apk/release/app-release.apk`.
 
+### Compilación en la nube
+GitHub Actions ejecuta TypeScript, ESLint y Expo Doctor. El [workflow de APK de prueba](https://github.com/cognitivee/poseghost/actions/workflows/build-android.yml) genera un APK ARM64 independiente; descarga el ZIP desde Artifacts de la ejecución exitosa (disponible durante siete días). Los builds de prueba usan firma de debug y no son versiones oficiales.
+
 ---
 
 ## Notas de implementación
@@ -116,7 +119,7 @@ El proyecto usa VisionCamera v5, cuya API cambia respecto a los tutoriales de v4
 ### Permisos y limitaciones
 - **Permisos:** Usa `CAMERA` y `READ_MEDIA_IMAGES` (Android) / `NSCameraUsageDescription` y `NSPhotoLibrary*UsageDescription` (iOS). No solicita micrófono porque no graba video.
 - **Limitaciones:** Solo fotografía (sin video, RAW ni ráfaga); el HDR depende de que el hardware reporte `supportsPhotoHDR`; el APK solo compila para `arm64-v8a`; iOS está configurado pero sin probar en hardware real.
-- **Verificación:** Probado en un Motorola Edge 60 (Android 16) a resolución 4096×3072 (`npm run typecheck`, `npm run lint`, `npx expo-doctor` y `npx expo export --platform android`).
+- **Verificación:** Probado en un Motorola Edge 60 (Android) a resolución 4096×3072 (`npm run typecheck`, `npm run lint`, `npx expo-doctor` y `npx expo export --platform android`).
 
 ## Contribuir y licencia
 

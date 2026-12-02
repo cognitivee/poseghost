@@ -25,7 +25,8 @@ import { GridOverlay } from '@/components/GridOverlay';
 import { TopToolbar } from '@/components/TopToolbar';
 import { useProCamera } from '@/hooks/useProCamera';
 import { colors, overlay as overlayTokens, radii, spacing, typography } from '@/theme';
-import type { CameraFacing, FlashMode } from '@/types/camera';
+import type { CameraFacing, FlashMode, OverlayTransform } from '@/types/camera';
+import type { ComparisonCapture } from '@/types/media';
 import type { RootStackParamList } from '@/types/navigation';
 
 type CameraScreenProps = NativeStackScreenProps<RootStackParamList, 'Camera'>;
@@ -49,6 +50,12 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const [bottomBarHeight, setBottomBarHeight] = useState(0);
 
   const opacity = useSharedValue<number>(overlayTokens.defaultOpacity);
+  const referenceTransform = useSharedValue<OverlayTransform>({
+    translateX: 0,
+    translateY: 0,
+    scale: 1,
+    rotation: 0,
+  });
   const camera = useProCamera({
     facing,
     flash,
@@ -66,8 +73,16 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   }, [canRequestPermission, hasPermission, isFocused, requestPermission]);
 
   const handleCapture = useCallback(async () => {
+    const transformAtShutter = referenceTransform.value;
+    const mirroredAtShutter = mirrored;
+
     try {
-      const capture = await camera.capture();
+      const photo = await camera.capture();
+      const capture: ComparisonCapture = {
+        ...photo,
+        referenceTransform: transformAtShutter,
+        referenceMirrored: mirroredAtShutter,
+      };
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       navigation.navigate('Compare', { reference, capture });
     } catch (cause) {
@@ -76,9 +91,11 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
         cause instanceof Error ? cause.message : 'The camera did not return a photo.',
       );
     }
-  }, [camera, navigation, reference]);
+  }, [camera, mirrored, navigation, reference, referenceTransform]);
 
   const handleNativeCamera = useCallback(async () => {
+    const transformAtShutter = referenceTransform.value;
+    const mirroredAtShutter = mirrored;
     setNativeCameraBusy(true);
 
     try {
@@ -103,6 +120,8 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           height: asset.height,
           capturedAt: Date.now(),
           mirrored: facing === 'front',
+          referenceTransform: transformAtShutter,
+          referenceMirrored: mirroredAtShutter,
         },
       });
     } catch (cause) {
@@ -113,7 +132,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
     } finally {
       setNativeCameraBusy(false);
     }
-  }, [facing, navigation, reference]);
+  }, [facing, mirrored, navigation, reference, referenceTransform]);
 
   const handleCycleFlash = useCallback(() => {
     setFlash((current) => {
@@ -174,6 +193,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
       <GhostOverlay
         source={{ uri: reference.uri }}
         opacity={opacity}
+        transform={referenceTransform}
         locked={locked}
         mirrored={mirrored}
         resetKey={resetKey}
@@ -192,7 +212,11 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           onBack={() => navigation.goBack()}
           gridEnabled={gridEnabled}
           onToggleGrid={() => setGridEnabled((current) => !current)}
-          hdrEnabled={hdrEnabled && camera.hdrSupport === 'supported'}
+          hdrEnabled={camera.sessionHdrEnabled === true}
+          hdrRequested={hdrEnabled}
+          hdrPending={
+            hdrEnabled && camera.hdrSupport === 'supported' && camera.sessionHdrEnabled === null
+          }
           hdrSupported={camera.hdrSupport === 'supported'}
           onToggleHdr={() => setHdrEnabled((current) => !current)}
           onNativeCamera={handleNativeCamera}

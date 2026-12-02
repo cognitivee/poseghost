@@ -9,8 +9,8 @@ export type CameraFacing = 'back' | 'front';
 export type HdrSupport = 'unknown' | 'supported' | 'unsupported';
 
 /**
- * Geometry applied to the ghost overlay. Every value is owned by a Reanimated
- * shared value on the UI thread; this type only describes the shape.
+ * Geometry applied to the ghost overlay. Translation is stored as a fraction
+ * of the camera frame's width and height so it can be reproduced in comparison.
  */
 export interface OverlayTransform {
   translateX: number;
