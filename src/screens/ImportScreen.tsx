@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as ImagePicker from 'expo-image-picker';
-import { ArrowUpRight, Check, ImageSquare } from 'phosphor-react-native';
+import { ArrowUpRight, Camera, Check, ImageSquare } from 'phosphor-react-native';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, PlatformColor, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -110,6 +110,15 @@ export function ImportScreen({ navigation }: ImportScreenProps) {
           <ArrowUpRight size={19} color={colors.ink} />
         </Pressable>
 
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('Camera', {})}
+          style={styles.directCamera}
+        >
+          <Camera size={22} color={colors.textPrimary} />
+          <Text style={styles.directLabel}>Open camera</Text>
+        </Pressable>
+
         <Text accessibilityRole="header" style={styles.section}>Pose studies</Text>
         <View style={styles.sheet}>
           {SAMPLE_POSES.map((sample) => {
@@ -169,6 +178,15 @@ const styles = StyleSheet.create({
   },
   importLabel: { ...typography.label, flex: 1, color: libraryInk },
   importPressed: { borderRadius: 20, opacity: 0.85 },
+  directCamera: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    marginTop: spacing.xs,
+  },
+  directLabel: { ...typography.label, color: colors.textPrimary },
   section: {
     ...typography.sectionTitle,
     color: colors.textPrimary,

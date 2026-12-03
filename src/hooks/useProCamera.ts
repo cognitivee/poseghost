@@ -7,7 +7,7 @@ import {
   usePhotoOutput,
   type CameraDevice,
   type CameraSessionConfig,
-  type CameraViewProps,
+  type CameraProps,
   type CapturePhotoSettings,
   type Constraint,
   type Size,
@@ -26,7 +26,7 @@ interface UseProCameraOptions {
   isActive: boolean;
 }
 
-type ProCameraBindings = Omit<CameraViewProps, 'device' | 'style'>;
+type ProCameraBindings = Omit<CameraProps, 'device'>;
 
 export interface ProCameraApi {
   device: CameraDevice | undefined;
@@ -181,7 +181,8 @@ export function useProCamera({
         width: rotated ? photo.height : photo.width,
         height: rotated ? photo.width : photo.height,
         capturedAt: Math.round(photo.timestamp * 1000),
-        mirrored: facing === 'front',
+        mirrored: photo.isMirrored,
+        mimeType: 'image/jpeg',
       };
     } catch (cause) {
       const message =
@@ -192,7 +193,7 @@ export function useProCamera({
       capturingRef.current = false;
       setIsCapturing(false);
     }
-  }, [device, facing, flash, photoOutput]);
+  }, [device, flash, photoOutput]);
 
   const clearError = useCallback(() => setError(null), []);
 

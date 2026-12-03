@@ -17,6 +17,7 @@ import type { FlashMode } from '@/types/camera';
 
 interface CameraControlsProps {
   opacity: SharedValue<number>;
+  hasReference: boolean;
   flash: FlashMode;
   locked: boolean;
   mirrored: boolean;
@@ -32,6 +33,7 @@ interface CameraControlsProps {
 
 export function CameraControls({
   opacity,
+  hasReference,
   flash,
   locked,
   mirrored,
@@ -48,7 +50,7 @@ export function CameraControls({
 
   return (
     <View style={styles.deck}>
-      <View style={styles.referenceTools}>
+      {hasReference ? <View style={styles.referenceTools}>
         <OpacitySlider opacity={opacity} min={overlay.minOpacity} max={overlay.maxOpacity} />
         <View style={styles.referenceActions}>
           <IconButton
@@ -72,7 +74,7 @@ export function CameraControls({
             onPress={onResetOverlay}
           />
         </View>
-      </View>
+      </View> : null}
 
       <View style={styles.shutterRow}>
         <View style={styles.side}>

@@ -1,6 +1,6 @@
 # Contributing to Truegrain
 
-Thanks for taking a look. This project is small on purpose: a camera screen, an overlay and a comparison view. The goal is to keep it readable.
+Thanks for taking a look. This project is small on purpose: a camera, optional reference overlay, photo review and an SDR recipe prototype. The goal is to keep it readable.
 
 ## Setup
 
@@ -25,9 +25,10 @@ sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
 npm run typecheck
 npm run lint
 npx expo-doctor
+node --test scripts/film.test.mjs scripts/film-skia.test.mjs
 ```
 
-All three must be clean. If you touched native config, also run `npx expo prebuild --clean` and build the app again.
+Record every check result, including any Expo Doctor mismatch. If you touched native config, also run `npx expo prebuild --clean` and build the app again.
 
 ## Code conventions
 
@@ -58,6 +59,14 @@ All three must be clean. If you touched native config, also run `npx expo prebui
 - Colors, spacing, radii and typography come from `src/theme`. No raw hex codes in components.
 - Screens own data fetching and navigation; components receive props and callbacks.
 - Accessibility labels are required on icon-only controls.
+
+## Film recipes
+
+Run `node scripts/generate-film.mjs` to regenerate the three original 17³ LUTs and `node --test scripts/film.test.mjs scripts/film-skia.test.mjs` to check their reproducibility and interpolation. The LUTs use transfer-encoded SDR sRGB in red-fastest .cube order. The reference pixel function applies grain and vignette in linear light.
+
+Original uses the captured file with its EXIF geometry intact. SDR recipes use one SkSL effect for Skia preview and a separate full-resolution render of the encoded camera JPEG. Export reads sRGB pixel values from the tagged working surface, writes a temporary JPEG through Nitro Image, and checks the dimensions before handing it to review. The original and the reference overlay stay separate. Use Original for hardware HDR or the system camera.
+
+The CanvasKit tests exercise the shader, CPU color agreement and EXIF fixtures on the development host. Use a GitHub Actions test APK on a physical phone to verify the native JPEG encoder, front and rear geometry, preview frame rate, color parity and fallback paths. The preview integration performs a per-frame CPU copy between runtimes.
 
 ## Adding a sample pose
 

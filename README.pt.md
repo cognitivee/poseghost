@@ -4,8 +4,7 @@
 
 Aplicativo de câmera offline que sobrepõe uma imagem de referência semitransparente à visualização ao vivo da câmera para alinhar poses e enquadramentos antes do disparo. Tudo roda localmente no aparelho: sem conta, sem nuvem e sem uploads.
 
-[**Baixar APK (versão mais recente, arm64)**](https://github.com/cognitivee/truegrain/releases/latest) · [Todas as versões](https://github.com/cognitivee/truegrain/releases)
-
+[Versões históricas do Android](https://github.com/cognitivee/truegrain/releases)
 
 ## Capturas de tela
 
@@ -21,10 +20,11 @@ A biblioteca de referências acompanha as cores do sistema Android em aparelhos 
 
 ## Instalação e uso
 
-### Instalar no Android
-1. Baixe o [APK](https://github.com/cognitivee/truegrain/releases/latest) no celular.
-2. Permita a instalação de fontes desconhecidas quando solicitado pelo navegador ou gerenciador de arquivos.
-3. Abra o **Truegrain** e conceda acesso à câmera e às fotos.
+Use **Open camera** para fotografar diretamente ou escolha uma referência opcional da biblioteca. O visor mantém tons neutros e a tela de revisão permite salvar ou compartilhar nos dois modos.
+
+### Prévia do motor de filme
+
+Original é a opção inicial e usa o arquivo da câmera diretamente. Chrome, Portrait 400 e Gold usam o mesmo shader SDR no visor Skia e na exportação JPEG em resolução completa. As receitas desativam o HDR por hardware. É possível usar o visor nativo e manter a exportação com receita. A câmera do sistema e falhas na exportação preservam Original. O desempenho da GPU e a equivalência das cores ainda precisam de verificação no aparelho. O identificador do app é `com.truegrain.app`.
 
 **Requisitos:** Android 7.0+, CPU `arm64`. O tamanho do APK varia por versão (é necessário espaço adicional para instalar).
 
@@ -32,7 +32,7 @@ A biblioteca de referências acompanha as cores do sistema Android em aparelhos 
 1. **Escolha uma referência:** Selecione uma foto da galeria ou use uma das quatro ilustrações originais de poses.
 2. **Ajuste a sobreposição:** Arraste para mover, faça pinça para escalar e gire com dois dedos para rotacionar. Use o botão **espelhar** para fotos tiradas no espelho ou **reset** se a imagem sair da tela.
 3. **Regule a opacidade:** Reduza o controle deslizante (5%–95%) até conseguir se ver atrás do guia e **trave** a camada para evitar toques acidentais e liberar a pinça para o zoom da câmera.
-4. **Capture e compare:** Fotografe na resolução máxima suportada pelo sensor (com flash, grade de terços, troca de câmera frontal/traseira e HDR por hardware quando disponível). Compare o resultado com o controle antes/depois antes de salvar ou compartilhar. O comparador mantém a posição, escala, rotação e espelhamento da referência no momento da captura.
+4. **Capture e compare:** Fotografe na resolução negociada pela câmera (com flash, grade de terços, troca de câmera frontal/traseira e HDR por hardware quando disponível). Ao usar uma referência, compare o resultado com o controle antes/depois antes de salvar ou compartilhar. O comparador mantém a posição, escala, rotação e espelhamento da referência no momento da captura.
 
 > **Dica:** Se o pipeline de câmera do seu aparelho apresentar problemas com a câmera personalizada, toque em **câmera nativa** na barra superior para delegar a captura ao aplicativo de câmera do sistema.
 
@@ -42,8 +42,8 @@ A biblioteca de referências acompanha as cores do sistema Android em aparelhos 
 
 ### Stack técnica
 - **Framework:** Expo SDK 58, React Native 0.88 (somente New Architecture)
-- **Câmera:** `react-native-vision-camera` 5.2.5 + `react-native-vision-camera-worklets`
-- **Animações e gestos:** `react-native-reanimated` 4.7, `react-native-gesture-handler` 3.3, `react-native-worklets` 0.13 (transformações a 60 fps na thread de UI)
+- **Câmera:** `react-native-vision-camera` 5.2.5 + `react-native-vision-camera-worklets` · Skia 2.14.0 + `react-native-vision-camera-skia` 5.2.5
+- **Animações e gestos:** `react-native-reanimated` 4.7, `react-native-gesture-handler` 3.3, `react-native-worklets` 0.13
 - **Navegação e mídia:** React Navigation 7 (native stack), `expo-image-picker`, `expo-media-library`, `expo-sharing`
 - **UI:** Tema escuro próprio (`StyleSheet` + tokens em `src/theme`), `phosphor-react-native`, fontes Geist
 
@@ -129,7 +129,6 @@ O projeto usa o VisionCamera v5, cuja API muda em relação aos tutoriais da v4:
 ### Permissões e limitações
 - **Permissões:** Usa `CAMERA` e `READ_MEDIA_IMAGES` (Android) / `NSCameraUsageDescription` e `NSPhotoLibrary*UsageDescription` (iOS). O microfone é omitido porque não há gravação de vídeo.
 - **Limitações:** Apenas foto (sem vídeo, RAW ou rajada); o HDR depende do hardware informar `supportsPhotoHDR`; o APK compila apenas para `arm64-v8a`; iOS está configurado, mas não testado em hardware físico.
-- **Verificação:** Testado em um Motorola Edge 60 (Android) na resolução 4096×3072 (`npm run typecheck`, `npm run lint`).
 
 ## Contribuição e licença
 
