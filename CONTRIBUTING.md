@@ -70,11 +70,9 @@ The CanvasKit tests exercise the shader, CPU color agreement and EXIF fixtures o
 
 ## Adding a sample pose
 
-1. Add an entry to `POSES` in `scripts/generate-assets.py`. Each layer uses a tone and a closed contour on a 216×270 drawing grid.
-2. Run `npm run assets -- --samples-only` to write the transparent 1080×1350 PNGs.
-3. Register the file in `src/assets/samples.ts` with its `SampleId`, label and aspect ratio.
+Keep the existing sample IDs and filenames when replacing artwork. Fit the artwork proportionally in a transparent 3:4 canvas up to 1080 × 1440. Inspect PNG alpha and edges against light and dark backgrounds. The asset generator updates icons and grain while the bundled pose PNGs are maintained separately.
 
-Samples must be original illustrations drawn by the script — no third-party photos, so the MIT license stays valid.
+The bundled editorial illustrations are provisional, AI-generated design assets. Photo capture, film recipes and JPEG export run independently of generative AI.
 
 ## Releasing the APK
 

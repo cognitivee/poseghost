@@ -29,7 +29,7 @@ Original es la opción inicial y usa directamente el archivo de cámara. Chrome,
 **Requisitos:** Android 7.0+, CPU `arm64`. El tamaño del APK varía según la versión (se necesita espacio adicional para instalar).
 
 ### Cómo funciona
-1. **Elige una referencia:** Selecciona una foto de tu galería o usa una de las cuatro ilustraciones originales de poses.
+1. **Elige una referencia:** Selecciona una foto de tu galería o usa una de las cuatro ilustraciones provisionales de poses.
 2. **Ajusta la guía:** Arrastra para mover, pellizca para escalar y gira con dos dedos para rotar. Usa el botón **espejo** para fotos tomadas frente a un espejo, o **reset** si la imagen se sale de pantalla.
 3. **Regula la opacidad:** Baja el deslizador (5%–95%) hasta verte detrás de la guía y **bloquea** la capa para evitar movimientos accidentales y liberar el gesto de pellizco para el zoom de la cámara.
 4. **Captura y compara:** Captura a la resolución negociada por la cámara (con flash, cuadrícula de tercios, cambio de cámara frontal/trasera y HDR por hardware si el equipo lo soporta). Si usas una referencia, revisa el resultado con el deslizador antes/después para guardarlo o compartirlo. El comparador conserva la posición, escala, rotación y espejo de la referencia al capturar.
@@ -52,7 +52,7 @@ Original es la opción inicial y usa directamente el archivo de cámara. Chrome,
 ```text
 App.tsx                        Providers raíz y Native Stack (Import -> Camera -> Compare)
 src/
-├── assets/samples.ts          Siluetas de referencia incluidas (PNG 1080×1350)
+├── assets/samples.ts          Siluetas de referencia incluidas (PNG 1080×1440)
 ├── components/
 │   ├── BeforeAfterSlider.tsx  Comparador antes/después con Reanimated
 │   ├── CameraControls.tsx     Obturador, opacidad, flash, espejo, bloqueo, reset, cambio de cámara
@@ -95,7 +95,7 @@ npm start                # Inicia Metro bundler
 | `npm run prebuild` | Regenera las carpetas nativas desde `app.json` |
 | `npm run typecheck` | Comprobación de tipos (`tsc --noEmit`) |
 | `npm run lint` | Ejecuta ESLint |
-| `npm run assets` | Regenera iconos, grano y ilustraciones de poses (requiere Python 3 + Pillow) |
+| `npm run assets` | Regenera iconos y grano (requiere Python 3 + Pillow) |
 
 ### Compilar el APK de release
 `npx expo prebuild` firma la variante `release` con el keystore de debug para poder instalarla directamente en cualquier dispositivo:
@@ -133,4 +133,4 @@ El proyecto usa VisionCamera v5, cuya API cambia respecto a los tutoriales de v4
 ## Contribuir y licencia
 
 Los pull requests son bienvenidos; revisa [CONTRIBUTING.md](./CONTRIBUTING.md) antes de abrir uno.  
-Licencia **MIT**. Los iconos y ilustraciones de poses se generan con `scripts/generate-assets.py`, sin recursos de terceros.
+Licencia **MIT**. El script genera los iconos y el grano. Las referencias de pose se mantienen por separado.

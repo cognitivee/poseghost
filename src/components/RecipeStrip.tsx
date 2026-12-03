@@ -9,12 +9,16 @@ export function RecipeStrip({
   disabled,
   nativePreview,
   onUseNativePreview,
+  direct,
+  cameraLabel,
 }: {
   selected: RecipeId;
   onSelect: (recipe: RecipeId) => void;
   disabled: boolean;
   nativePreview: boolean;
   onUseNativePreview: () => void;
+  direct: boolean;
+  cameraLabel?: string;
 }) {
   return (
     <View style={styles.strip}>
@@ -37,6 +41,7 @@ export function RecipeStrip({
         </View>
       ) : null}
       <ScrollView horizontal contentContainerStyle={styles.options}>
+        {direct && cameraLabel ? <Text style={styles.cameraLabel}>{cameraLabel}</Text> : null}
         {RECIPE_IDS.map((recipe) => (
           <Pressable
             key={recipe}
@@ -44,7 +49,11 @@ export function RecipeStrip({
             accessibilityState={{ checked: recipe === selected, disabled }}
             disabled={disabled}
             onPress={() => onSelect(recipe)}
-            style={[styles.option, recipe === selected && styles.selected]}
+            style={[
+              styles.option,
+              recipe === selected && styles.selected,
+              direct && recipe === selected && styles.directSelected,
+            ]}
           >
             <Text style={[styles.label, recipe === selected && styles.selectedLabel]}>
               {RECIPES[recipe].label}
@@ -76,6 +85,13 @@ const styles = StyleSheet.create({
     borderColor: colors.hud,
   },
   selected: { borderColor: colors.textPrimary },
+  directSelected: { backgroundColor: colors.hudSelected, borderColor: colors.accent },
+  cameraLabel: {
+    ...typography.caption,
+    color: colors.textMuted,
+    alignSelf: 'center',
+    paddingHorizontal: spacing.sm,
+  },
   label: { ...typography.caption, color: colors.textSecondary },
   selectedLabel: { color: colors.textPrimary },
 });
