@@ -1,32 +1,34 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { makeMutable, type SharedValue } from 'react-native-reanimated';
 import {
   CommonResolutions,
-  useCameraDevice,
   useCameraPermission,
   usePhotoOutput,
   type CameraDevice,
   type CameraSessionConfig,
-  type CameraViewProps,
+  type CameraProps,
   type CapturePhotoSettings,
   type Constraint,
   type Size,
 } from 'react-native-vision-camera';
 
-import type { CameraFacing, FlashMode, HdrSupport } from '@/types/camera';
+import type { FlashMode, HdrSupport } from '@/types/camera';
 import type { Capture } from '@/types/media';
+import { neutralZoom } from '@/utils/cameraLenses';
 
 const DEFAULT_PHOTO_RESOLUTION: Size = CommonResolutions.UHD_4_3;
 const CAPTURE_QUALITY = 0.95;
 
 interface UseProCameraOptions {
-  facing: CameraFacing;
+  device: CameraDevice | undefined;
+  liveFilm: boolean;
+  onSessionError: (device: CameraDevice) => void;
   flash: FlashMode;
   hdrEnabled: boolean;
   isActive: boolean;
 }
 
-type ProCameraBindings = Omit<CameraViewProps, 'device' | 'style'>;
+type ProCameraBindings = Omit<CameraProps, 'device'>;
 
 export interface ProCameraApi {
   device: CameraDevice | undefined;
@@ -74,13 +76,14 @@ function toFileUri(filePath: string): string {
  * Rendering stays in the screen so this hook has no JSX.
  */
 export function useProCamera({
-  facing,
+  device,
+  liveFilm,
+  onSessionError,
   flash,
   hdrEnabled,
   isActive,
 }: UseProCameraOptions): ProCameraApi {
   const permission = useCameraPermission();
-  const device = useCameraDevice(facing);
 
   const targetResolution = useMemo(() => pickLargestResolution(device), [device]);
 
@@ -91,26 +94,30 @@ export function useProCamera({
     qualityPrioritization: 'quality',
   });
 
-  const zoom = useSharedValue(1);
   const zoomBounds = useMemo(
     () => ({ min: device?.minZoom ?? 1, max: device?.maxZoom ?? 1 }),
     [device],
   );
+  // The old controller can still be attached during teardown. Give each
+  // device its own zoom value so resetting the new lens cannot affect it.
+  const zoom = useMemo(
+    () => makeMutable(neutralZoom(zoomBounds.min, zoomBounds.max)),
+    [zoomBounds],
+  );
 
-  const [isReady, setIsReady] = useState(false);
+  const session = useMemo(() => ({ device, liveFilm }), [device, liveFilm]);
+  const configuration = useMemo(() => ({ session, hdrEnabled }), [session, hdrEnabled]);
+  const [configured, setConfigured] = useState<typeof configuration | null>(null);
+  const [started, setStarted] = useState<typeof session | null>(null);
+  const isReady = isActive && configured === configuration && started === session;
   const [isCapturing, setIsCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionHdrState, setSessionHdrState] = useState<{
-    device: CameraDevice | undefined;
-    requested: boolean;
-    isActive: boolean;
+    configuration: typeof configuration;
     enabled: boolean;
   } | null>(null);
   const sessionHdrEnabled =
-    sessionHdrState !== null &&
-    sessionHdrState.device === device &&
-    sessionHdrState.requested === hdrEnabled &&
-    sessionHdrState.isActive === isActive
+    sessionHdrState !== null && sessionHdrState.configuration === configuration
       ? sessionHdrState.enabled
       : null;
   const capturingRef = useRef(false);
@@ -134,41 +141,50 @@ export function useProCamera({
   const outputs = useMemo(() => [photoOutput], [photoOutput]);
 
   const handleStarted = useCallback(() => {
-    setIsReady(true);
+    setStarted(session);
     setError(null);
-  }, []);
+  }, [session]);
 
   const handleStopped = useCallback(() => {
-    setIsReady(false);
-  }, []);
+    setStarted((current) => (current === session ? null : current));
+  }, [session]);
 
-  const handleError = useCallback((cause: Error) => {
-    setIsReady(false);
-    setError(cause.message);
-  }, []);
+  const handleError = useCallback(
+    (cause: Error) => {
+      setError(cause.message);
+      // VisionCamera also routes controller errors (including zoom) here.
+      // Only rule out an input if its session did not become ready.
+      if (device && !isReady) onSessionError(device);
+    },
+    [device, isReady, onSessionError],
+  );
+
+  const handleConfigured = useCallback(() => {
+    setConfigured(configuration);
+    setError(null);
+  }, [configuration]);
 
   const handleSessionConfigSelected = useCallback(
     (config: CameraSessionConfig) => {
       setSessionHdrState({
-        device,
-        requested: hdrEnabled,
-        isActive,
+        configuration,
         enabled: config.isPhotoHDREnabled,
       });
     },
-    [device, hdrEnabled, isActive],
+    [configuration],
   );
 
   const capture = useCallback(async (): Promise<Capture> => {
     if (!device) {
       throw new Error('No camera device is available on this phone.');
     }
+    if (!isReady) throw new Error('The camera is still switching. Try again once it is ready.');
 
     if (capturingRef.current) {
       throw new Error('A capture is already in progress.');
     }
 
-    const settings: CapturePhotoSettings = { flashMode: flash };
+    const settings: CapturePhotoSettings = { flashMode: device.hasFlash ? flash : 'off' };
     capturingRef.current = true;
     setIsCapturing(true);
 
@@ -181,7 +197,8 @@ export function useProCamera({
         width: rotated ? photo.height : photo.width,
         height: rotated ? photo.width : photo.height,
         capturedAt: Math.round(photo.timestamp * 1000),
-        mirrored: facing === 'front',
+        mirrored: photo.isMirrored,
+        mimeType: 'image/jpeg',
       };
     } catch (cause) {
       const message =
@@ -192,7 +209,7 @@ export function useProCamera({
       capturingRef.current = false;
       setIsCapturing(false);
     }
-  }, [device, facing, flash, photoOutput]);
+  }, [device, flash, isReady, photoOutput]);
 
   const clearError = useCallback(() => setError(null), []);
 
@@ -203,12 +220,14 @@ export function useProCamera({
       constraints,
       zoom,
       onStarted: handleStarted,
+      onConfigured: handleConfigured,
       onStopped: handleStopped,
       onError: handleError,
       onSessionConfigSelected: handleSessionConfigSelected,
     }),
     [
       constraints,
+      handleConfigured,
       handleError,
       handleSessionConfigSelected,
       handleStarted,
