@@ -111,7 +111,7 @@ export function ImportScreen({ navigation }: ImportScreenProps) {
       <StatusBar style="light" hidden={false} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text accessibilityRole="header" style={styles.wordmark}>
-          Truegrain
+          RawPose
         </Text>
         <Pressable
           accessibilityRole="button"

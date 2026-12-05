@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Truegrain's app icons and grain texture."""
+"""Generate RawPose's app icons and grain texture."""
 
 from __future__ import annotations
 

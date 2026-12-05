@@ -1,8 +1,10 @@
-# Truegrain
+# RawPose
 
 [English](README.md) · [Español](README.es.md) · [中文](README.zh.md) · [Português](README.pt.md)
 
 一款离线相机应用，可将半透明参考图叠加在实时取景画面上，方便在拍摄前对齐姿势与构图。所有处理均在本地完成，无需账号、不联网、不上传任何照片。
+
+RawPose 指的是不加修饰的观感，并非 RAW 文件格式。Original 保留相机输出，应用不会对皮肤进行磨皮，但设备仍可能处理图像。
 
 [Android 历史版本](https://github.com/cognitivee/truegrain/releases)
 

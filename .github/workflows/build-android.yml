@@ -61,20 +61,22 @@ jobs:
       - name: Prepare test APK
         run: |
           mkdir -p test-apk
-          cp android/app/build/outputs/apk/release/app-release.apk test-apk/truegrain-test-arm64-v8a.apk
+          cp android/app/build/outputs/apk/release/app-release.apk test-apk/rawpose-test-arm64-v8a.apk
           aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
           test -x "$aapt"
-          badging=$("$aapt" dump badging test-apk/truegrain-test-arm64-v8a.apk)
+          badging=$("$aapt" dump badging test-apk/rawpose-test-arm64-v8a.apk)
           version=$(node -p "require('./app.json').expo.version")
           grep -F "versionName='$version'" <<< "$badging"
+          label=$(node -p "require('./app.json').expo.name")
+          grep -Fx "application-label:'$label'" <<< "$badging"
           grep -F "native-code: 'arm64-v8a'" <<< "$badging"
           cd test-apk
-          sha256sum truegrain-test-arm64-v8a.apk > SHA256SUMS
+          sha256sum rawpose-test-arm64-v8a.apk > SHA256SUMS
 
       - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: truegrain-test-arm64-v8a
+          name: rawpose-test-arm64-v8a
           path: test-apk/
           if-no-files-found: error
           retention-days: 7
@@ -94,7 +96,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: truegrain-test-arm64-v8a
+          name: rawpose-test-arm64-v8a
           path: release-apk
 
       - name: Verify and publish
@@ -111,7 +113,7 @@ jobs:
           [[ "$(jq -er '.version' package-lock.json)" == "$version" ]]
           cd release-apk
           sha256sum -c SHA256SUMS
-          apk="truegrain-$version-arm64-v8a.apk"
-          mv truegrain-test-arm64-v8a.apk "$apk"
+          apk="rawpose-$version-arm64-v8a.apk"
+          mv rawpose-test-arm64-v8a.apk "$apk"
           sha256sum "$apk" > SHA256SUMS
-          gh release create "$tag" "$apk" SHA256SUMS --target "$GITHUB_SHA" --title "Truegrain $tag" --generate-notes
+          gh release create "$tag" "$apk" SHA256SUMS --target "$GITHUB_SHA" --title "RawPose $tag" --generate-notes

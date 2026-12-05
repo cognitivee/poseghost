@@ -375,7 +375,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           <View style={styles.permissionCard}>
             <Text style={styles.permissionTitle}>Camera access is off</Text>
             <Text style={styles.permissionBody}>
-              Truegrain needs camera access to show the viewfinder and take photos.
+              RawPose needs camera access to show the viewfinder and take photos.
             </Text>
             <Pressable
               accessibilityRole="button"

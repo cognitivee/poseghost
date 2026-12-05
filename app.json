@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Truegrain",
+    "name": "RawPose",
     "slug": "truegrain",
     "version": "0.3.0",
     "scheme": "truegrain",
@@ -13,9 +13,9 @@
       "supportsTablet": false,
       "deploymentTarget": "15.1",
       "infoPlist": {
-        "NSCameraUsageDescription": "Truegrain uses the camera to take photos.",
-        "NSPhotoLibraryUsageDescription": "Truegrain reads the photo you pick as a pose reference.",
-        "NSPhotoLibraryAddUsageDescription": "Truegrain saves your captures to the photo library."
+        "NSCameraUsageDescription": "RawPose uses the camera to take photos.",
+        "NSPhotoLibraryUsageDescription": "RawPose reads the photo you pick as a pose reference.",
+        "NSPhotoLibraryAddUsageDescription": "RawPose saves your captures to the photo library."
       }
     },
     "android": {
@@ -34,16 +34,16 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Truegrain reads the photo you pick as a pose reference.",
-          "cameraPermission": "Truegrain uses the camera to take photos.",
+          "photosPermission": "RawPose reads the photo you pick as a pose reference.",
+          "cameraPermission": "RawPose uses the camera to take photos.",
           "microphonePermission": false
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "Truegrain reads your library to show saved captures.",
-          "savePhotosPermission": "Truegrain saves your captures to the photo library.",
+          "photosPermission": "RawPose reads your library to show saved captures.",
+          "savePhotosPermission": "RawPose saves your captures to the photo library.",
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": [
             "photo"

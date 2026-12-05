@@ -1,8 +1,10 @@
-# Truegrain
+# RawPose
 
 [English](README.md) · [Español](README.es.md) · [中文](README.zh.md) · [Português](README.pt.md)
 
 Aplicativo de câmera offline que sobrepõe uma imagem de referência semitransparente à visualização ao vivo da câmera para alinhar poses e enquadramentos antes do disparo. Tudo roda localmente no aparelho: sem conta, sem nuvem e sem uploads.
+
+O nome RawPose remete ao visual sem retoques, não ao formato RAW. Original mantém a imagem da câmera sem aplicar suavização de pele no app; o dispositivo ainda pode processá-la.
 
 [Versões históricas do Android](https://github.com/cognitivee/truegrain/releases)
 

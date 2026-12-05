@@ -45,7 +45,7 @@ export function CompareScreen({ route, navigation }: CompareScreenProps) {
         setSaveState('idle');
         Alert.alert(
           'Permission needed',
-          'Allow Truegrain to add photos to your library, then try again.',
+          'Allow RawPose to add photos to your library, then try again.',
         );
         return;
       }
@@ -74,7 +74,7 @@ export function CompareScreen({ route, navigation }: CompareScreenProps) {
 
       await Sharing.shareAsync(capture.uri, {
         mimeType: capture.mimeType,
-        dialogTitle: 'Share your Truegrain capture',
+        dialogTitle: 'Share your RawPose capture',
       });
     } catch (cause) {
       Alert.alert(

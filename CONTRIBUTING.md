@@ -1,4 +1,4 @@
-# Contributing to Truegrain
+# Contributing to RawPose
 
 Thanks for taking a look. This project is small on purpose: a camera, optional reference overlay, photo review and an SDR recipe prototype. The goal is to keep it readable.
 
