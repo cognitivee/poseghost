@@ -1,11 +1,12 @@
 {
   "name": "truegrain",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "Offline photography camera with optional pose references.",
   "license": "MIT",
   "main": "index.ts",
   "scripts": {
+    "postinstall": "node scripts/patch-vision-camera.cjs",
     "start": "expo start --dev-client",
     "android": "expo run:android",
     "ios": "expo run:ios",

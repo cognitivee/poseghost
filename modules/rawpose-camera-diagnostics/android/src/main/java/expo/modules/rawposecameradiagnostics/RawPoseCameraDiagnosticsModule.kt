@@ -5,20 +5,75 @@ import android.graphics.ImageFormat
 import android.hardware.camera2.CameraCharacteristics as C
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CameraExtensionCharacteristics
+import android.hardware.camera2.CaptureRequest
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Read-only public characteristics. This never opens a camera. */
 class RawPoseCameraDiagnosticsModule : Module() {
+  private val sceneCaptureCount = AtomicInteger(0)
   private fun diagnosticId(id: String): Any =
     if (id.matches(Regex("[0-9]{1,12}"))) id else JSONObject.NULL
 
   override fun definition() = ModuleDefinition {
     Name("RawPoseCameraDiagnostics")
+    OnCreate {
+      appContext.reactContext?.getSharedPreferences("rawpose_scene_hdr", 0)?.edit()?.clear()?.apply()
+    }
+    AsyncFunction("sceneHdrExperimentAvailableAsync") {
+      BuildConfig.RAWPOSE_SCENE_HDR_EXPERIMENT
+    }
+    AsyncFunction("beginSceneCaptureAsync") {
+      check(BuildConfig.RAWPOSE_SCENE_HDR_EXPERIMENT)
+      val context = appContext.reactContext ?: throw IllegalStateException("No context")
+      val preferences = context.getSharedPreferences("rawpose_scene_hdr", 0)
+      check(preferences.getBoolean("active", false))
+      val id = sceneCaptureCount.incrementAndGet()
+      preferences.edit().putInt("capture", id).putLong("started", SystemClock.elapsedRealtime()).commit()
+      id
+    }
+    AsyncFunction("finishSceneCaptureAsync") { id: Int, saved: Boolean ->
+      val context = appContext.reactContext ?: throw IllegalStateException("No context")
+      val preferences = context.getSharedPreferences("rawpose_scene_hdr", 0)
+      if (id <= 40 && preferences.getInt("capture", 0) == id) {
+        Log.i("RawPoseSceneHdr", JSONObject().put("capture", id).put("event", "save")
+          .put("saved", saved).put("latencyMs", SystemClock.elapsedRealtime() - preferences.getLong("started", 0)).toString())
+      }
+    }
+    AsyncFunction("setSceneHdrExperimentAsync") { active: Boolean, scene: Boolean, id: String ->
+      val context = appContext.reactContext ?: throw IllegalStateException("No context")
+      val preferences = context.getSharedPreferences("rawpose_scene_hdr", 0)
+      if (!active || !BuildConfig.RAWPOSE_SCENE_HDR_EXPERIMENT) {
+        preferences.edit().clear().commit()
+        false
+      } else {
+        val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        val supported = try {
+          if (!manager.cameraIdList.contains(id)) false else {
+            val c = manager.getCameraCharacteristics(id)
+            val modes = c.get(C.CONTROL_AVAILABLE_MODES)
+            val scenes = c.get(C.CONTROL_AVAILABLE_SCENE_MODES)
+            val keys = c.availableCaptureRequestKeys
+            modes != null && modes.contains(C.CONTROL_MODE_USE_SCENE_MODE) &&
+              scenes != null && scenes.contains(C.CONTROL_SCENE_MODE_HDR) &&
+              keys != null && keys.contains(CaptureRequest.CONTROL_MODE) &&
+              keys.contains(CaptureRequest.CONTROL_SCENE_MODE)
+          }
+        } catch (_: Exception) { false }
+        if (supported) {
+          preferences.edit().putBoolean("active", true).putBoolean("scene", scene).putString("camera", id).commit()
+        } else {
+          preferences.edit().clear().commit()
+        }
+        supported
+      }
+    }
     AsyncFunction("logSessionAsync") { snapshot: String ->
       if (snapshot.length <= 8192) Log.i("RawPoseCameraDiagnostic", snapshot)
     }

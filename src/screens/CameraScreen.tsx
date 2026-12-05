@@ -37,6 +37,7 @@ import type { RootStackParamList } from '@/types/navigation';
 import { createCameraDiagnosticGate, diagnosticCameraId } from '@/utils/cameraDiagnostics';
 import { cameraAttempts, getRearLenses, isLogicalLens, resolveLens } from '@/utils/cameraLenses';
 import { shouldRequestPhotoHdr } from '@/utils/photoHdr';
+import { resolveSceneTest, type SceneTest } from '@/utils/sceneHdrExperiment';
 
 type CameraScreenProps = NativeStackScreenProps<RootStackParamList, 'Camera'>;
 
@@ -46,6 +47,10 @@ const nativeDiagnostics =
     ? requireOptionalNativeModule<{
         logCapabilitiesAsync(): Promise<void>;
         logSessionAsync(snapshot: string): Promise<void>;
+        sceneHdrExperimentAvailableAsync(): Promise<boolean>;
+        setSceneHdrExperimentAsync(active: boolean, scene: boolean, id: string): Promise<boolean>;
+        beginSceneCaptureAsync(): Promise<number>;
+        finishSceneCaptureAsync(id: number, saved: boolean): Promise<void>;
       }>('RawPoseCameraDiagnostics')
     : null;
 
@@ -69,7 +74,11 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const [nativeCameraBusy, setNativeCameraBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [nativePreview, setNativePreview] = useState(Platform.OS === 'android');
+  const [sceneExperimentAvailable, setSceneExperimentAvailable] = useState(false);
+  const [sceneTest, setSceneTest] = useState<SceneTest>('off');
+  const [sceneBusy, setSceneBusy] = useState(false);
   const busy = useRef(false);
+  const sceneSwitchBusy = useRef(false);
   const liveFilm = recipe !== 'original' && !nativePreview;
   const useNativePreview = useCallback(() => setNativePreview(true), []);
   const devices = useCameraDevices();
@@ -88,7 +97,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const currentAttempt = attempts[attempt];
   const device = currentAttempt?.device;
   const cameraActive = isFocused && !nativeCameraBusy;
-  const sessionHdr = hdrEnabled && !currentAttempt?.conservative;
+  const sessionHdr = sceneTest === 'off' && hdrEnabled && !currentAttempt?.conservative;
   const selectedDeviceId = device?.id;
   const conservativeAttempt = currentAttempt?.conservative ?? false;
   const cameraKey = `${device?.id}-${attempt}-${retryKey}-${sessionHdr}-${cameraActive}`;
@@ -109,6 +118,64 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
     hdrEnabled: sessionHdr,
     isActive: cameraActive,
   });
+
+  useEffect(() => {
+    let mounted = true;
+    if (nativeDiagnostics) {
+      void nativeDiagnostics
+        .setSceneHdrExperimentAsync(false, false, '')
+        .then(() => nativeDiagnostics.sceneHdrExperimentAvailableAsync())
+        .then((available) => {
+          if (mounted) setSceneExperimentAvailable(available);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      mounted = false;
+      void nativeDiagnostics?.setSceneHdrExperimentAsync(false, false, '').catch(() => {});
+    };
+  }, []);
+
+  const changeSceneTest = async (next: SceneTest) => {
+    if (
+      !nativeDiagnostics ||
+      !device ||
+      sceneBusy ||
+      photoBusy ||
+      busy.current ||
+      sceneSwitchBusy.current ||
+      (!camera.isReady && next !== 'off')
+    )
+      return;
+    sceneSwitchBusy.current = true;
+    setSceneBusy(true);
+    try {
+      const supported = await nativeDiagnostics.setSceneHdrExperimentAsync(
+        next !== 'off',
+        next === 'scene',
+        device.id,
+      );
+      if (next !== 'off' && !supported) {
+        setSceneTest('off');
+        setRetryKey((value) => value + 1);
+        Alert.alert(
+          'Scene HDR unavailable',
+          'This camera does not advertise the required controls.',
+        );
+        return;
+      }
+      setHdrEnabled(false);
+      setRecipe('original');
+      setFlash('off');
+      setSceneTest(resolveSceneTest(next, sceneExperimentAvailable, supported));
+      setRetryKey((value) => value + 1);
+    } catch {
+      Alert.alert('Experiment unavailable', 'The camera experiment could not be configured.');
+    } finally {
+      sceneSwitchBusy.current = false;
+      setSceneBusy(false);
+    }
+  };
 
   const [referenceViewport, setReferenceViewport] = useState({ width: 0, height: 0 });
 
@@ -237,14 +304,20 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   }, [canRequestPermission, hasPermission, isFocused, requestPermission]);
 
   const handleCapture = useCallback(async () => {
-    if (busy.current) return;
+    if (busy.current || sceneSwitchBusy.current) return;
     busy.current = true;
     setPhotoBusy(true);
     const transformAtShutter = referenceTransform.value;
     const mirroredAtShutter = mirrored;
 
+    let sceneCapture: number | undefined;
+    let saved = false;
     try {
+      if (sceneTest !== 'off' && nativeDiagnostics) {
+        sceneCapture = await nativeDiagnostics.beginSceneCaptureAsync();
+      }
       let photo = await camera.capture();
+      saved = true;
       if (recipe !== 'original') {
         try {
           if (camera.sessionHdrEnabled !== false) {
@@ -272,10 +345,22 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
         cause instanceof Error ? cause.message : 'The camera did not return a photo.',
       );
     } finally {
+      if (sceneCapture !== undefined && nativeDiagnostics) {
+        await nativeDiagnostics.finishSceneCaptureAsync(sceneCapture, saved).catch(() => {});
+      }
       busy.current = false;
       setPhotoBusy(false);
     }
-  }, [camera, mirrored, navigation, recipe, reference, referenceTransform, referenceViewport]);
+  }, [
+    camera,
+    mirrored,
+    navigation,
+    recipe,
+    reference,
+    referenceTransform,
+    referenceViewport,
+    sceneTest,
+  ]);
 
   const handleNativeCamera = useCallback(async () => {
     if (busy.current) return;
@@ -323,11 +408,12 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   }, [mirrored, navigation, reference, referenceTransform]);
 
   const handleCycleFlash = useCallback(() => {
+    if (sceneTest !== 'off' || sceneBusy) return;
     setFlash((current) => {
       const index = FLASH_ORDER.indexOf(current);
       return FLASH_ORDER[(index + 1) % FLASH_ORDER.length] ?? 'off';
     });
-  }, []);
+  }, [sceneTest, sceneBusy]);
 
   const handleToggleLock = useCallback(() => {
     void Haptics.selectionAsync();
@@ -340,13 +426,15 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
 
   const hasFront = Boolean(front);
   const handleFlipCamera = useCallback(() => {
+    if (sceneTest !== 'off' || sceneBusy) return;
     if (busy.current) return;
     if (facing === 'back' && !hasFront) return;
     retryCamera();
     setFacing(facing === 'front' ? 'back' : 'front');
-  }, [facing, hasFront, retryCamera]);
+  }, [facing, hasFront, retryCamera, sceneTest, sceneBusy]);
 
   const selectLens = (id: string) => {
+    if (sceneTest !== 'off' || sceneBusy) return;
     if (busy.current) return;
     const next = rear.options.find((option) => option.device.id === id)?.device;
     if (!next) return;
@@ -360,7 +448,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   }, []);
 
   const zoomGesture = Gesture.Pinch()
-    .enabled(camera.isReady && (!reference || locked))
+    .enabled(camera.isReady && sceneTest === 'off' && !sceneBusy && (!reference || locked))
     .onStart(() => {
       zoomOrigin.value = camera.zoom.value;
     })
@@ -383,7 +471,12 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           hdrPending={
             hdrEnabled && camera.hdrSupport === 'supported' && camera.sessionHdrEnabled === null
           }
-          hdrSupported={recipe === 'original' && camera.hdrSupport === 'supported'}
+          hdrSupported={
+            sceneTest === 'off' &&
+            !sceneBusy &&
+            recipe === 'original' &&
+            camera.hdrSupport === 'supported'
+          }
           hdrUnavailableReason={
             Platform.OS === 'android' && camera.hdrSupport === 'unsupported'
               ? 'JPEG Ultra HDR unavailable; Camera2 scene HDR is unverified'
@@ -393,6 +486,20 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           onNativeCamera={handleNativeCamera}
           nativeCameraBusy={nativeCameraBusy}
         />
+        {sceneExperimentAvailable ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Scene HDR experiment: ${sceneTest}. Long press to exit.`}
+            disabled={sceneBusy || photoBusy || (!camera.isReady && sceneTest === 'off')}
+            onPress={() => void changeSceneTest(sceneTest === 'sdr' ? 'scene' : 'sdr')}
+            onLongPress={() => void changeSceneTest('off')}
+            style={{ alignSelf: 'center', padding: 8 }}
+          >
+            <Text style={{ color: colors.textPrimary }}>
+              A/B: {sceneTest === 'scene' ? 'Scene requested' : sceneTest === 'sdr' ? 'SDR' : 'Off'}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <View
@@ -470,6 +577,8 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
                 selectedId={device.id}
                 disabled={
                   photoBusy ||
+                  sceneBusy ||
+                  sceneTest !== 'off' ||
                   nativeCameraBusy ||
                   (!camera.isReady && !camera.error && !startupError)
                 }
@@ -478,7 +587,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
             ) : null}
             <RecipeStrip
               selected={recipe}
-              disabled={photoBusy || nativeCameraBusy}
+              disabled={photoBusy || nativeCameraBusy || sceneBusy || sceneTest !== 'off'}
               nativePreview={nativePreview}
               direct={!reference}
               cameraLabel={
@@ -500,12 +609,14 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
               hasReference={Boolean(reference)}
               opacity={opacity}
               flash={flash}
-              flashAvailable={camera.device?.hasFlash === true}
-              flipAvailable={facing === 'back' ? Boolean(front) : true}
+              flashAvailable={sceneTest === 'off' && !sceneBusy && camera.device?.hasFlash === true}
+              flipAvailable={
+                sceneTest === 'off' && !sceneBusy && (facing === 'back' ? Boolean(front) : true)
+              }
               locked={locked}
               mirrored={mirrored}
               isCapturing={photoBusy || camera.isCapturing}
-              isReady={camera.isReady && !nativeCameraBusy}
+              isReady={camera.isReady && !nativeCameraBusy && !sceneBusy}
               onCycleFlash={handleCycleFlash}
               onToggleLock={handleToggleLock}
               onToggleMirror={handleToggleMirror}
