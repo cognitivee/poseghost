@@ -26,7 +26,7 @@ RawPose 指的是不加修饰的观感，并非 RAW 文件格式。Original 保�
 
 ### 胶片引擎预览
 
-默认使用 Original，直接保留相机文件。Chrome、Portrait 400 和 Gold 在 Skia 取景器和全分辨率 JPEG 导出中使用相同的 SDR 着色器。胶片配方会关闭硬件 HDR。切换至原生取景器后仍可使用配方导出。系统相机和导出失败时均保留原片。GPU 性能和设备上的色彩一致性尚待验证。应用标识符为 `com.truegrain.app`。
+默认使用 Original，直接保留相机文件。Chrome、Portrait 400 和 Gold 在 Skia 取景器和全分辨率 JPEG 导出中使用相同的 SDR 着色器。胶片配方会关闭硬件 HDR。切换至原生取景器后仍可使用配方导出。系统相机和导出失败时均保留原片。GPU 性能和设备上的色彩一致性尚待验证。应用标识符为 `com.rawpose.app`。
 
 **系统要求：** Android 7.0+，`arm64` 处理器；APK 大小因版本而异（安装需要额外空间）。.
 

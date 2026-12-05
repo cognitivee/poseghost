@@ -9,7 +9,7 @@
     "backgroundColor": "#0A0A0B",
     "icon": "./assets/icon.png",
     "ios": {
-      "bundleIdentifier": "com.truegrain.app",
+      "bundleIdentifier": "com.rawpose.app",
       "supportsTablet": false,
       "deploymentTarget": "15.1",
       "infoPlist": {
@@ -19,7 +19,7 @@
       }
     },
     "android": {
-      "package": "com.truegrain.app",
+      "package": "com.rawpose.app",
       "versionCode": 3,
       "permissions": [
         "android.permission.CAMERA"

@@ -66,6 +66,8 @@ jobs:
           test -x "$aapt"
           badging=$("$aapt" dump badging test-apk/rawpose-test-arm64-v8a.apk)
           version=$(node -p "require('./app.json').expo.version")
+          package=$(node -p "require('./app.json').expo.android.package")
+          grep -F "package: name='$package' " <<< "$badging"
           grep -F "versionName='$version'" <<< "$badging"
           label=$(node -p "require('./app.json').expo.name")
           grep -Fx "application-label:'$label'" <<< "$badging"

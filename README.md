@@ -26,7 +26,7 @@ Use **Open camera** to shoot directly, or choose an optional reference from the 
 
 ### Film Engine preview
 
-Original is the default and uses the camera file directly. Chrome, Portrait 400 and Gold use the same SDR film shader in the Skia viewfinder and full-resolution JPEG export. Film recipes disable hardware HDR. The HUD can switch to a native viewfinder while keeping film export enabled. The system camera and failed film exports return Original. GPU performance and device color parity remain unverified. The Android and iOS app identifier is `com.truegrain.app`.
+Original is the default and uses the camera file directly. Chrome, Portrait 400 and Gold use the same SDR film shader in the Skia viewfinder and full-resolution JPEG export. Film recipes disable hardware HDR. The HUD can switch to a native viewfinder while keeping film export enabled. The system camera and failed film exports return Original. GPU performance and device color parity remain unverified. The Android and iOS app identifier is `com.rawpose.app`.
 
 **Requirements:** Android 7.0+, `arm64` CPU. APK size varies by release (additional installation space required).
 

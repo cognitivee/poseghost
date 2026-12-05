@@ -26,7 +26,7 @@ Use **Open camera** para fotografar diretamente ou escolha uma referência opcio
 
 ### Prévia do motor de filme
 
-Original é a opção inicial e usa o arquivo da câmera diretamente. Chrome, Portrait 400 e Gold usam o mesmo shader SDR no visor Skia e na exportação JPEG em resolução completa. As receitas desativam o HDR por hardware. É possível usar o visor nativo e manter a exportação com receita. A câmera do sistema e falhas na exportação preservam Original. O desempenho da GPU e a equivalência das cores ainda precisam de verificação no aparelho. O identificador do app é `com.truegrain.app`.
+Original é a opção inicial e usa o arquivo da câmera diretamente. Chrome, Portrait 400 e Gold usam o mesmo shader SDR no visor Skia e na exportação JPEG em resolução completa. As receitas desativam o HDR por hardware. É possível usar o visor nativo e manter a exportação com receita. A câmera do sistema e falhas na exportação preservam Original. O desempenho da GPU e a equivalência das cores ainda precisam de verificação no aparelho. O identificador do app é `com.rawpose.app`.
 
 **Requisitos:** Android 7.0+, CPU `arm64`. O tamanho do APK varia por versão (é necessário espaço adicional para instalar).
 
