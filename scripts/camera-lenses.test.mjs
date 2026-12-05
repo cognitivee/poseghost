@@ -76,6 +76,10 @@ test('Android prefers its independently selectable default logical camera', () =
     rear.options.map(({ device }) => device.id),
     ['ultra', 'logical', 'main', 'tele'],
   );
+  assert.deepEqual(
+    rear.options.map(({ label }) => label),
+    ['Rear 1', 'Rear 2', 'Rear 3', 'Rear 4'],
+  );
   assert.equal(getRearLenses([main], logical, new Set(), 'android').defaultDevice, logical);
   assert.equal(getRearLenses([main, logical], logical, new Set(), 'ios').defaultDevice, main);
 });

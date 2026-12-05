@@ -54,6 +54,12 @@ export function getRearLenses<T extends LensDevice>(
       label: isLogicalLens(defaultDevice) ? 'Rear auto' : 'Rear',
     });
   }
+  if (platform === 'android') {
+    return {
+      options: options.map((option, index) => ({ ...option, label: `Rear ${index + 1}` })),
+      defaultDevice,
+    };
+  }
   return { options, defaultDevice };
 }
 

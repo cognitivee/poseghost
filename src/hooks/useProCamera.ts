@@ -39,6 +39,8 @@ export interface ProCameraApi {
   canRequestPermission: boolean;
   requestPermission: () => Promise<boolean>;
   isReady: boolean;
+  isConfigured: boolean;
+  isStarted: boolean;
   isCapturing: boolean;
   error: string | null;
   hdrSupport: HdrSupport;
@@ -151,16 +153,20 @@ export function useProCamera({
       : null;
   const capturingRef = useRef(false);
 
-  const hdrSupport: HdrSupport = device
-    ? device.supportsPhotoHDR
-      ? 'supported'
-      : 'unsupported'
-    : 'unknown';
+  // Android's Ultra HDR capture path has not yet been verified on a device.
+  const hdrSupport: HdrSupport =
+    Platform.OS === 'android'
+      ? 'unknown'
+      : device
+        ? device.supportsPhotoHDR
+          ? 'supported'
+          : 'unsupported'
+        : 'unknown';
 
   const constraints = useMemo<Constraint[]>(() => {
     const next: Constraint[] = [{ resolutionBias: photoOutput }];
 
-    if (hdrEnabled && device?.supportsPhotoHDR) {
+    if (Platform.OS !== 'android' && hdrEnabled && device?.supportsPhotoHDR) {
       next.push({ photoHDR: true });
     }
 
@@ -275,6 +281,8 @@ export function useProCamera({
     canRequestPermission: permission.canRequestPermission,
     requestPermission: permission.requestPermission,
     isReady,
+    isConfigured: configured === configuration,
+    isStarted: started === session,
     isCapturing,
     error,
     hdrSupport,

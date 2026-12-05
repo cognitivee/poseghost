@@ -2,6 +2,7 @@ import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -33,11 +34,18 @@ import { colors, overlay as overlayTokens, spacing, typography } from '@/theme';
 import type { CameraFacing, FlashMode, OverlayTransform } from '@/types/camera';
 import type { ComparisonCapture } from '@/types/media';
 import type { RootStackParamList } from '@/types/navigation';
+import { createCameraDiagnosticGate, diagnosticCameraId } from '@/utils/cameraDiagnostics';
 import { cameraAttempts, getRearLenses, isLogicalLens, resolveLens } from '@/utils/cameraLenses';
 
 type CameraScreenProps = NativeStackScreenProps<RootStackParamList, 'Camera'>;
 
 const FLASH_ORDER: readonly FlashMode[] = ['off', 'auto', 'on'];
+const nativeDiagnostics =
+  Platform.OS === 'android'
+    ? requireOptionalNativeModule<{ logCapabilitiesAsync(): Promise<void> }>(
+        'RawPoseCameraDiagnostics',
+      )
+    : null;
 
 export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const { reference } = route.params;
@@ -79,6 +87,8 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const device = currentAttempt?.device;
   const cameraActive = isFocused && !nativeCameraBusy;
   const sessionHdr = hdrEnabled && !currentAttempt?.conservative;
+  const selectedDeviceId = device?.id;
+  const conservativeAttempt = currentAttempt?.conservative ?? false;
   const cameraKey = `${device?.id}-${attempt}-${retryKey}-${sessionHdr}-${cameraActive}`;
 
   const opacity = useSharedValue<number>(overlayTokens.defaultOpacity);
@@ -103,14 +113,90 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const zoomOrigin = useSharedValue(1);
   const { canRequestPermission, hasPermission, requestPermission, clearError } = camera;
   const latestCameraError = useRef(camera.error);
+  const diagnosticsGate = useRef(createCameraDiagnosticGate()).current;
   useLayoutEffect(() => {
     latestCameraError.current = camera.error;
   }, [camera.error]);
+
+  // VisionCamera reports controller and session failures through one callback.
+  // Emit at most one snapshot per event and attempt; never log image data or
+  // arbitrary native error messages, which can contain paths or other data.
+  const logCameraDiagnostic = (event: 'error' | 'timeout' | 'ready' | 'attempt') => {
+    if (Platform.OS !== 'android') return;
+    if (!diagnosticsGate(cameraKey, event)) return;
+    try {
+      console.warn(
+        'RawPoseCameraDiagnostic',
+        JSON.stringify({
+          event,
+          errorKind: camera.error?.includes('Camera is not active')
+            ? 'camera-not-active'
+            : 'other-or-none',
+          facing,
+          selectedId: diagnosticCameraId(selectedDeviceId),
+          attempt,
+          retry: retryKey,
+          conservative: conservativeAttempt,
+          active: cameraActive,
+          configured: camera.isConfigured,
+          started: camera.isStarted,
+          ready: camera.isReady,
+          hdrRequested: hdrEnabled,
+          hdrConstraintRequested:
+            Platform.OS !== 'android' && sessionHdr && !!device?.supportsPhotoHDR,
+          sessionHdrEnabled: camera.sessionHdrEnabled,
+          targetResolution: camera.targetResolution,
+          devices: devices.slice(0, 16).map((input) => ({
+            id: diagnosticCameraId(input.id),
+            position: input.position,
+            type: input.type,
+            virtual: input.isVirtualDevice,
+            physical: input.physicalDevices.slice(0, 8).map((member) => ({
+              id: diagnosticCameraId(member.id),
+              type: member.type,
+            })),
+            minZoom: input.minZoom,
+            maxZoom: input.maxZoom,
+            zoomLensSwitchFactors: input.zoomLensSwitchFactors.slice(0, 8),
+            supportsPhotoHDR: input.supportsPhotoHDR,
+          })),
+        }),
+      );
+    } catch {
+      console.warn('RawPoseCameraDiagnostic: capability snapshot unavailable');
+    }
+  };
+
+  const latestDiagnostic = useRef(logCameraDiagnostic);
+  useLayoutEffect(() => {
+    latestDiagnostic.current = logCameraDiagnostic;
+  });
+
+  useEffect(() => {
+    if (camera.error) logCameraDiagnostic('error');
+  });
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !hasPermission) return;
+    if (!nativeDiagnostics) {
+      console.warn('RawPoseCameraNative: module unavailable');
+      return;
+    }
+    void nativeDiagnostics.logCapabilitiesAsync().catch(() => {
+      console.warn('RawPoseCameraNative: probe failed');
+    });
+  }, [hasPermission]);
+
+  useEffect(() => {
+    if (!hasPermission || !device || !cameraActive) return;
+    logCameraDiagnostic(camera.isReady ? 'ready' : 'attempt');
+  });
 
   useEffect(() => {
     if (!isFocused || nativeCameraBusy || !hasPermission || !device || camera.isReady || liveFilm)
       return;
     const timer = setTimeout(() => {
+      latestDiagnostic.current('timeout');
       setStartupError(
         (previous) => previous ?? latestCameraError.current ?? 'Camera did not start.',
       );
@@ -291,6 +377,11 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
             hdrEnabled && camera.hdrSupport === 'supported' && camera.sessionHdrEnabled === null
           }
           hdrSupported={recipe === 'original' && camera.hdrSupport === 'supported'}
+          hdrUnavailableReason={
+            Platform.OS === 'android'
+              ? 'Photo HDR capture is not yet verified on Android'
+              : undefined
+          }
           onToggleHdr={() => setHdrEnabled((current) => !current)}
           onNativeCamera={handleNativeCamera}
           nativeCameraBusy={nativeCameraBusy}
