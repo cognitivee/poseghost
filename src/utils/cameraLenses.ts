@@ -17,12 +17,12 @@ export function isLogicalLens(device: LensDevice): boolean {
   return device.isVirtualDevice || LOGICAL_TYPES.includes(device.type);
 }
 
-// The input is the factory's top-level device list. A logical camera's
-// physicalDevices describe its members and are not independent session inputs.
+// Nested physicalDevices are metadata, not independently selectable inputs.
 export function getRearLenses<T extends LensDevice>(
   devices: readonly T[],
   preferred: T | undefined,
   unavailable: ReadonlySet<string>,
+  platform: 'android' | 'ios' | 'other' = 'other',
 ) {
   const rear = devices.filter(
     (device) =>
@@ -30,6 +30,14 @@ export function getRearLenses<T extends LensDevice>(
       !unavailable.has(device.id) &&
       !DEPTH_ONLY_TYPES.includes(device.type),
   );
+  if (
+    preferred?.position === 'back' &&
+    !unavailable.has(preferred.id) &&
+    !DEPTH_ONLY_TYPES.includes(preferred.type) &&
+    !rear.some((item) => item.id === preferred.id)
+  ) {
+    rear.unshift(preferred);
+  }
   const physical = PHYSICAL_LENSES.flatMap(([type, label]) => {
     const candidates = rear.filter((device) => device.type === type && !isLogicalLens(device));
     const device = candidates.find((candidate) => candidate.id === preferred?.id) ?? candidates[0];
@@ -38,7 +46,7 @@ export function getRearLenses<T extends LensDevice>(
   const main = physical.find(({ device }) => device.type === 'wide-angle')?.device;
   const preferredRear = rear.find((device) => device.id === preferred?.id);
   const fallback = preferredRear ?? rear.find(isLogicalLens) ?? physical[0]?.device ?? rear[0];
-  const defaultDevice = main ?? fallback;
+  const defaultDevice = (platform === 'android' ? preferredRear : main) ?? fallback;
   const options: { device: T; label: string }[] = [...physical];
   if (defaultDevice && !options.some(({ device }) => device.id === defaultDevice.id)) {
     options.splice(options[0]?.device.type === 'ultra-wide-angle' ? 1 : 0, 0, {
@@ -55,9 +63,30 @@ export function resolveLens<T extends LensDevice>(
   requestedFacing: 'front' | 'back',
   rearId: string | undefined,
 ): T | undefined {
-  if (requestedFacing === 'front' && front) return front;
-  return (
-    rear.options.find(({ device }) => device.id === rearId)?.device ?? rear.defaultDevice ?? front
+  if (requestedFacing === 'front') return front;
+  return rear.options.find(({ device }) => device.id === rearId)?.device ?? rear.defaultDevice;
+}
+
+export function cameraAttempts<T extends LensDevice>(
+  selected: T | undefined,
+  rear: ReturnType<typeof getRearLenses<T>>,
+  android: boolean,
+) {
+  if (!selected) return [];
+  const devices =
+    selected.position === 'back'
+      ? [
+          selected,
+          ...rear.options.map(({ device }) => device).filter((device) => device.id !== selected.id),
+        ]
+      : [selected];
+  return devices.flatMap((device) =>
+    android
+      ? [
+          { device, conservative: false },
+          { device, conservative: true },
+        ]
+      : [{ device, conservative: false }],
   );
 }
 

@@ -3,8 +3,17 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,7 +33,7 @@ import { colors, overlay as overlayTokens, spacing, typography } from '@/theme';
 import type { CameraFacing, FlashMode, OverlayTransform } from '@/types/camera';
 import type { ComparisonCapture } from '@/types/media';
 import type { RootStackParamList } from '@/types/navigation';
-import { getRearLenses, isLogicalLens, resolveLens } from '@/utils/cameraLenses';
+import { cameraAttempts, getRearLenses, isLogicalLens, resolveLens } from '@/utils/cameraLenses';
 
 type CameraScreenProps = NativeStackScreenProps<RootStackParamList, 'Camera'>;
 
@@ -38,7 +47,9 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const [recipe, setRecipe] = useState<RecipeId>('original');
   const [facing, setFacing] = useState<CameraFacing>('back');
   const [rearId, setRearId] = useState<string>();
-  const [unavailable, setUnavailable] = useState<ReadonlySet<string>>(() => new Set());
+  const [attemptIndex, setAttempt] = useState(0);
+  const [retryKey, setRetryKey] = useState(0);
+  const [startupError, setStartupError] = useState<string | null>(null);
   const [flash, setFlash] = useState<FlashMode>('off');
   const [hdrEnabled, setHdrEnabled] = useState(false);
   const [gridEnabled, setGridEnabled] = useState(true);
@@ -47,35 +58,28 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const [resetKey, setResetKey] = useState(0);
   const [nativeCameraBusy, setNativeCameraBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
-  const [nativePreview, setNativePreview] = useState(false);
+  const [nativePreview, setNativePreview] = useState(Platform.OS === 'android');
   const busy = useRef(false);
   const liveFilm = recipe !== 'original' && !nativePreview;
   const useNativePreview = useCallback(() => setNativePreview(true), []);
   const devices = useCameraDevices();
   const defaultRear = useCameraDevice('back');
   const defaultFront = useCameraDevice('front');
-  const rear = getRearLenses(devices, defaultRear, unavailable);
-  const front =
-    defaultFront && !unavailable.has(defaultFront.id)
-      ? defaultFront
-      : devices.find(
-          (candidate) => candidate.position === 'front' && !unavailable.has(candidate.id),
-        );
-  const device = resolveLens(rear, front, facing, rearId);
-  const handleSessionError = useCallback(
-    (failedDevice: NonNullable<typeof device>) => {
-      if (liveFilm) return;
-      setUnavailable((current) => {
-        if (current.has(failedDevice.id)) return current;
-        const next = new Set([...current, failedDevice.id]);
-        const hasFront =
-          (front && !next.has(front.id)) ||
-          devices.some((candidate) => candidate.position === 'front' && !next.has(candidate.id));
-        return hasFront || getRearLenses(devices, defaultRear, next).defaultDevice ? next : current;
-      });
-    },
-    [defaultRear, devices, front, liveFilm],
+  const rear = getRearLenses(
+    devices,
+    defaultRear,
+    new Set(),
+    Platform.OS === 'android' ? 'android' : 'ios',
   );
+  const front = defaultFront ?? devices.find((candidate) => candidate.position === 'front');
+  const selected = resolveLens(rear, front, facing, rearId);
+  const attempts = cameraAttempts(selected, rear, Platform.OS === 'android');
+  const attempt = attemptIndex < attempts.length ? attemptIndex : 0;
+  const currentAttempt = attempts[attempt];
+  const device = currentAttempt?.device;
+  const cameraActive = isFocused && !nativeCameraBusy;
+  const sessionHdr = hdrEnabled && !currentAttempt?.conservative;
+  const cameraKey = `${device?.id}-${attempt}-${retryKey}-${sessionHdr}-${cameraActive}`;
 
   const opacity = useSharedValue<number>(overlayTokens.defaultOpacity);
   const referenceTransform = useSharedValue<OverlayTransform>({
@@ -87,16 +91,51 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
   const camera = useProCamera({
     device,
     liveFilm,
-    onSessionError: handleSessionError,
+    conservative: currentAttempt?.conservative ?? false,
+    attempt: attempt + retryKey * 1000,
     flash,
-    hdrEnabled,
-    isActive: isFocused && !nativeCameraBusy,
+    hdrEnabled: sessionHdr,
+    isActive: cameraActive,
   });
 
   const [referenceViewport, setReferenceViewport] = useState({ width: 0, height: 0 });
 
   const zoomOrigin = useSharedValue(1);
-  const { canRequestPermission, hasPermission, requestPermission } = camera;
+  const { canRequestPermission, hasPermission, requestPermission, clearError } = camera;
+  const latestCameraError = useRef(camera.error);
+  useLayoutEffect(() => {
+    latestCameraError.current = camera.error;
+  }, [camera.error]);
+
+  useEffect(() => {
+    if (!isFocused || nativeCameraBusy || !hasPermission || !device || camera.isReady || liveFilm)
+      return;
+    const timer = setTimeout(() => {
+      setStartupError(
+        (previous) => previous ?? latestCameraError.current ?? 'Camera did not start.',
+      );
+      if (attempt + 1 < attempts.length) setAttempt(attempt + 1);
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [
+    attempt,
+    attempts.length,
+    camera.isReady,
+    currentAttempt?.conservative,
+    device,
+    hasPermission,
+    isFocused,
+    liveFilm,
+    nativeCameraBusy,
+    retryKey,
+  ]);
+
+  const retryCamera = useCallback(() => {
+    setStartupError(null);
+    clearError();
+    setAttempt(0);
+    setRetryKey((current) => current + 1);
+  }, [clearError]);
 
   useEffect(() => {
     if (isFocused && !hasPermission && canRequestPermission) {
@@ -206,17 +245,19 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
     setMirrored((current) => !current);
   }, []);
 
+  const hasFront = Boolean(front);
   const handleFlipCamera = useCallback(() => {
     if (busy.current) return;
-    const next = device?.position === 'front' ? rear.defaultDevice : front;
-    if (!next) return;
-    setFacing(next.position === 'front' ? 'front' : 'back');
-  }, [device?.position, front, rear.defaultDevice]);
+    if (facing === 'back' && !hasFront) return;
+    retryCamera();
+    setFacing(facing === 'front' ? 'back' : 'front');
+  }, [facing, hasFront, retryCamera]);
 
   const selectLens = (id: string) => {
-    if (busy.current || device?.id === id) return;
+    if (busy.current) return;
     const next = rear.options.find((option) => option.device.id === id)?.device;
     if (!next) return;
+    retryCamera();
     setRearId(id);
     setFacing('back');
   };
@@ -271,7 +312,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
             {camera.device && hasPermission ? (
               liveFilm ? (
                 <FilmPreview
-                  key={camera.device.id}
+                  key={cameraKey}
                   recipe={recipe}
                   device={camera.device}
                   {...camera.bindings}
@@ -279,7 +320,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
                 />
               ) : (
                 <Camera
-                  key={camera.device.id}
+                  key={cameraKey}
                   style={StyleSheet.absoluteFill}
                   device={camera.device}
                   resizeMode="cover"
@@ -289,7 +330,9 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
             ) : hasPermission ? (
               <View style={styles.loading}>
                 <ActivityIndicator color={colors.accent} />
-                <Text style={styles.loadingLabel}>Starting camera…</Text>
+                <Text style={styles.loadingLabel}>
+                  No {facing === 'back' ? 'rear' : 'front'} camera available.
+                </Text>
               </View>
             ) : null}
           </View>
@@ -308,16 +351,14 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
 
         {hasPermission && gridEnabled ? <GridOverlay /> : null}
 
-        {camera.error ? (
-          <Pressable
-            accessibilityRole="button"
-            style={styles.errorBanner}
-            onPress={camera.clearError}
-          >
+        {camera.error || (startupError && !camera.isReady) || (!device && hasPermission) ? (
+          <Pressable accessibilityRole="button" style={styles.errorBanner} onPress={retryCamera}>
             <Text style={styles.errorText} numberOfLines={3}>
-              {camera.error}
+              {camera.error ??
+                startupError ??
+                `No ${facing === 'back' ? 'rear' : 'front'} camera available.`}
             </Text>
-            <Text style={styles.errorDismiss}>Tap to dismiss</Text>
+            <Text style={styles.errorDismiss}>Tap to retry</Text>
           </Pressable>
         ) : null}
       </View>
@@ -329,7 +370,11 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
               <LensSelector
                 options={rear.options.map(({ device: lens, label }) => ({ id: lens.id, label }))}
                 selectedId={device.id}
-                disabled={photoBusy || nativeCameraBusy || (!camera.isReady && !camera.error)}
+                disabled={
+                  photoBusy ||
+                  nativeCameraBusy ||
+                  (!camera.isReady && !camera.error && !startupError)
+                }
                 onSelect={selectLens}
               />
             ) : null}
@@ -358,7 +403,7 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
               opacity={opacity}
               flash={flash}
               flashAvailable={camera.device?.hasFlash === true}
-              flipAvailable={Boolean(front && rear.defaultDevice)}
+              flipAvailable={facing === 'back' ? Boolean(front) : true}
               locked={locked}
               mirrored={mirrored}
               isCapturing={photoBusy || camera.isCapturing}

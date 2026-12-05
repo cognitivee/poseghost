@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { getRearLenses, neutralZoom, resolveLens } from '../src/utils/cameraLenses.ts';
+import {
+  cameraAttempts,
+  getRearLenses,
+  neutralZoom,
+  resolveLens,
+} from '../src/utils/cameraLenses.ts';
 
 const device = (id, type, position = 'back', isVirtualDevice = false) => ({
   id,
@@ -45,7 +50,7 @@ test('logical members and depth devices never become switches', () => {
   ]);
 });
 
-test('selects a viable fallback when a rear session fails or a lens disappears', () => {
+test('selects a viable fallback when a lens disappears without silently choosing front', () => {
   const unavailable = new Set(['tele']);
   const rear = getRearLenses([main, logical, tele], logical, unavailable);
   assert.equal(resolveLens(rear, front, 'back', 'tele'), main);
@@ -53,15 +58,53 @@ test('selects a viable fallback when a rear session fails or a lens disappears',
   assert.equal(resolveLens(noMain, front, 'back', 'main'), logical);
   assert.equal(
     resolveLens(getRearLenses([], undefined, unavailable), front, 'back', 'tele'),
-    front,
+    undefined,
   );
 });
 
-test('a front round trip preserves the rear selection and front absence preserves rear', () => {
+test('a front round trip preserves the rear selection and front absence is explicit', () => {
   const rear = getRearLenses([main, tele], main, new Set());
   assert.equal(resolveLens(rear, front, 'front', 'tele'), front);
   assert.equal(resolveLens(rear, front, 'back', 'tele'), tele);
-  assert.equal(resolveLens(rear, undefined, 'front', 'tele'), tele);
+  assert.equal(resolveLens(rear, undefined, 'front', 'tele'), undefined);
+});
+
+test('Android prefers its independently selectable default logical camera', () => {
+  const rear = getRearLenses([main, ultra, tele, logical], logical, new Set(), 'android');
+  assert.equal(rear.defaultDevice, logical);
+  assert.deepEqual(
+    rear.options.map(({ device }) => device.id),
+    ['ultra', 'logical', 'main', 'tele'],
+  );
+  assert.equal(getRearLenses([main], logical, new Set(), 'android').defaultDevice, logical);
+  assert.equal(getRearLenses([main, logical], logical, new Set(), 'ios').defaultDevice, main);
+});
+
+test('bounded attempts try the selected rear at both resolutions before other rear devices', () => {
+  const rear = getRearLenses([main, tele, logical], logical, new Set(), 'android');
+  assert.deepEqual(
+    cameraAttempts(logical, rear, true).map(({ device, conservative }) => [
+      device.id,
+      conservative,
+    ]),
+    [
+      ['logical', false],
+      ['logical', true],
+      ['main', false],
+      ['main', true],
+      ['tele', false],
+      ['tele', true],
+    ],
+  );
+  assert.deepEqual(cameraAttempts(undefined, rear, true), []);
+  assert.deepEqual(
+    cameraAttempts(front, rear, true).map(({ device }) => device.id),
+    ['selfie', 'selfie'],
+  );
+  assert.deepEqual(cameraAttempts(logical, rear, true)[0], {
+    device: logical,
+    conservative: false,
+  });
 });
 
 test('neutral zoom clamps to the new device range reset', () => {

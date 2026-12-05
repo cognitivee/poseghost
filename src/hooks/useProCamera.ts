@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { makeMutable, type SharedValue } from 'react-native-reanimated';
 import {
   CommonResolutions,
@@ -22,7 +23,8 @@ const CAPTURE_QUALITY = 0.95;
 interface UseProCameraOptions {
   device: CameraDevice | undefined;
   liveFilm: boolean;
-  onSessionError: (device: CameraDevice) => void;
+  conservative: boolean;
+  attempt: number;
   flash: FlashMode;
   hdrEnabled: boolean;
   isActive: boolean;
@@ -48,16 +50,25 @@ export interface ProCameraApi {
   clearError: () => void;
 }
 
-function pickLargestResolution(device: CameraDevice | undefined): Size {
+function pickResolution(device: CameraDevice | undefined, conservative: boolean): Size {
   if (!device) return DEFAULT_PHOTO_RESOLUTION;
 
   const resolutions = device.getSupportedResolutions('photo');
 
   if (resolutions.length === 0) return DEFAULT_PHOTO_RESOLUTION;
 
-  let largest: Size = resolutions[0] ?? DEFAULT_PHOTO_RESOLUTION;
+  const candidates =
+    Platform.OS === 'android'
+      ? resolutions.filter(
+          (size) => size.width * size.height <= (conservative ? 4_000_000 : 12_000_000),
+        )
+      : resolutions;
+  const choices = candidates.length
+    ? candidates
+    : [...resolutions].sort((a, b) => a.width * a.height - b.width * b.height).slice(0, 1);
+  let largest: Size = choices[0] ?? DEFAULT_PHOTO_RESOLUTION;
 
-  for (const candidate of resolutions) {
+  for (const candidate of choices) {
     if (candidate.width * candidate.height > largest.width * largest.height) {
       largest = candidate;
     }
@@ -78,14 +89,18 @@ function toFileUri(filePath: string): string {
 export function useProCamera({
   device,
   liveFilm,
-  onSessionError,
+  conservative,
+  attempt,
   flash,
   hdrEnabled,
   isActive,
 }: UseProCameraOptions): ProCameraApi {
   const permission = useCameraPermission();
 
-  const targetResolution = useMemo(() => pickLargestResolution(device), [device]);
+  const targetResolution = useMemo(
+    () => pickResolution(device, conservative),
+    [device, conservative],
+  );
 
   const photoOutput = usePhotoOutput({
     targetResolution,
@@ -100,13 +115,27 @@ export function useProCamera({
   );
   // The old controller can still be attached during teardown. Give each
   // device its own zoom value so resetting the new lens cannot affect it.
-  const zoom = useMemo(
-    () => makeMutable(neutralZoom(zoomBounds.min, zoomBounds.max)),
-    [zoomBounds],
-  );
+  const zoom = useMemo(() => {
+    void device;
+    void attempt;
+    void liveFilm;
+    void hdrEnabled;
+    void isActive;
+    return makeMutable(neutralZoom(zoomBounds.min, zoomBounds.max));
+  }, [zoomBounds, device, attempt, liveFilm, hdrEnabled, isActive]);
 
-  const session = useMemo(() => ({ device, liveFilm }), [device, liveFilm]);
-  const configuration = useMemo(() => ({ session, hdrEnabled }), [session, hdrEnabled]);
+  const session = useMemo(
+    () => ({ device, liveFilm, attempt, hdrEnabled, isActive }),
+    [device, liveFilm, attempt, hdrEnabled, isActive],
+  );
+  const configuration = useMemo(
+    () => ({ session, hdrEnabled, attempt }),
+    [session, hdrEnabled, attempt],
+  );
+  const currentConfiguration = useRef(configuration);
+  useLayoutEffect(() => {
+    currentConfiguration.current = configuration;
+  }, [configuration]);
   const [configured, setConfigured] = useState<typeof configuration | null>(null);
   const [started, setStarted] = useState<typeof session | null>(null);
   const isReady = isActive && configured === configuration && started === session;
@@ -141,9 +170,10 @@ export function useProCamera({
   const outputs = useMemo(() => [photoOutput], [photoOutput]);
 
   const handleStarted = useCallback(() => {
+    if (currentConfiguration.current !== configuration) return;
     setStarted(session);
     setError(null);
-  }, [session]);
+  }, [session, configuration]);
 
   const handleStopped = useCallback(() => {
     setStarted((current) => (current === session ? null : current));
@@ -151,21 +181,21 @@ export function useProCamera({
 
   const handleError = useCallback(
     (cause: Error) => {
+      if (currentConfiguration.current !== configuration) return;
       setError(cause.message);
-      // VisionCamera also routes controller errors (including zoom) here.
-      // Only rule out an input if its session did not become ready.
-      if (device && !isReady) onSessionError(device);
     },
-    [device, isReady, onSessionError],
+    [configuration],
   );
 
   const handleConfigured = useCallback(() => {
+    if (currentConfiguration.current !== configuration) return;
     setConfigured(configuration);
     setError(null);
   }, [configuration]);
 
   const handleSessionConfigSelected = useCallback(
     (config: CameraSessionConfig) => {
+      if (currentConfiguration.current !== configuration) return;
       setSessionHdrState({
         configuration,
         enabled: config.isPhotoHDREnabled,
