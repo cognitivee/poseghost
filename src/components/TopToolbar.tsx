@@ -76,7 +76,7 @@ export function TopToolbar({
 
         <IconButton
           Icon={Camera}
-          label="Use the native camera"
+          label="Use the native camera and keep the original photo"
           onPress={onNativeCamera}
           busy={nativeCameraBusy}
         />
