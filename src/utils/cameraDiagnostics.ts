@@ -10,13 +10,15 @@ export function diagnosticCameraId(id: string | undefined): string | null {
 export function createCameraDiagnosticGate() {
   let currentKey: string | undefined;
   const events = new Set<CameraDiagnosticEvent>();
+  let emitted = 0;
   return (key: string, event: CameraDiagnosticEvent): boolean => {
     if (key !== currentKey) {
       currentKey = key;
       events.clear();
     }
-    if (events.has(event)) return false;
+    if (emitted >= 64 || events.has(event)) return false;
     events.add(event);
+    emitted += 1;
     return true;
   };
 }

@@ -35,7 +35,7 @@ export function TopToolbar({
   let hdrStatus = 'Off';
   if (!hdrSupported) hdrStatus = hdrUnavailableReason ? 'Unverified' : 'N/A';
   else if (hdrPending) hdrStatus = 'Applying…';
-  else if (hdrActive) hdrStatus = 'On';
+  else if (hdrActive) hdrStatus = 'Reported';
   else if (hdrRequested) hdrStatus = 'Inactive';
 
   return (
@@ -53,7 +53,7 @@ export function TopToolbar({
               : hdrPending
                 ? 'Hardware HDR status pending'
                 : hdrActive
-                  ? 'Hardware HDR is active'
+                  ? 'Photo HDR session reported enabled; output is unverified'
                   : hdrRequested
                     ? 'Hardware HDR was requested but is not active'
                     : 'Hardware HDR is off'

@@ -16,6 +16,7 @@ import {
 import type { FlashMode, HdrSupport } from '@/types/camera';
 import type { Capture } from '@/types/media';
 import { neutralZoom } from '@/utils/cameraLenses';
+import { photoHdrSupport, shouldRequestPhotoHdr } from '@/utils/photoHdr';
 
 const DEFAULT_PHOTO_RESOLUTION: Size = CommonResolutions.UHD_4_3;
 const CAPTURE_QUALITY = 0.95;
@@ -153,25 +154,17 @@ export function useProCamera({
       : null;
   const capturingRef = useRef(false);
 
-  // Android's Ultra HDR capture path has not yet been verified on a device.
-  const hdrSupport: HdrSupport =
-    Platform.OS === 'android'
-      ? 'unknown'
-      : device
-        ? device.supportsPhotoHDR
-          ? 'supported'
-          : 'unsupported'
-        : 'unknown';
+  const hdrSupport: HdrSupport = photoHdrSupport(device?.supportsPhotoHDR);
 
   const constraints = useMemo<Constraint[]>(() => {
     const next: Constraint[] = [{ resolutionBias: photoOutput }];
 
-    if (Platform.OS !== 'android' && hdrEnabled && device?.supportsPhotoHDR) {
+    if (shouldRequestPhotoHdr(hdrEnabled, conservative, device?.supportsPhotoHDR)) {
       next.push({ photoHDR: true });
     }
 
     return next;
-  }, [device, hdrEnabled, photoOutput]);
+  }, [conservative, device, hdrEnabled, photoOutput]);
 
   const outputs = useMemo(() => [photoOutput], [photoOutput]);
 

@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, fix/rawpose-android-capabilities]
+    branches: [main, fix/rawpose-android-capabilities, fix/rawpose-android-hdr]
   workflow_dispatch:
 
 permissions:
@@ -42,10 +42,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Validate application before publishing
-        if: >-
-          ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: v') }}
+      - name: Validate application
         run: |
+          node --test scripts/*.test.mjs
           npm run typecheck
           npm run lint
 

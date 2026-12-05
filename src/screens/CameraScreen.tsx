@@ -36,15 +36,17 @@ import type { ComparisonCapture } from '@/types/media';
 import type { RootStackParamList } from '@/types/navigation';
 import { createCameraDiagnosticGate, diagnosticCameraId } from '@/utils/cameraDiagnostics';
 import { cameraAttempts, getRearLenses, isLogicalLens, resolveLens } from '@/utils/cameraLenses';
+import { shouldRequestPhotoHdr } from '@/utils/photoHdr';
 
 type CameraScreenProps = NativeStackScreenProps<RootStackParamList, 'Camera'>;
 
 const FLASH_ORDER: readonly FlashMode[] = ['off', 'auto', 'on'];
 const nativeDiagnostics =
   Platform.OS === 'android'
-    ? requireOptionalNativeModule<{ logCapabilitiesAsync(): Promise<void> }>(
-        'RawPoseCameraDiagnostics',
-      )
+    ? requireOptionalNativeModule<{
+        logCapabilitiesAsync(): Promise<void>;
+        logSessionAsync(snapshot: string): Promise<void>;
+      }>('RawPoseCameraDiagnostics')
     : null;
 
 export function CameraScreen({ route, navigation }: CameraScreenProps) {
@@ -125,43 +127,48 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
     if (Platform.OS !== 'android') return;
     if (!diagnosticsGate(cameraKey, event)) return;
     try {
-      console.warn(
-        'RawPoseCameraDiagnostic',
-        JSON.stringify({
-          event,
-          errorKind: camera.error?.includes('Camera is not active')
-            ? 'camera-not-active'
-            : 'other-or-none',
-          facing,
-          selectedId: diagnosticCameraId(selectedDeviceId),
-          attempt,
-          retry: retryKey,
-          conservative: conservativeAttempt,
-          active: cameraActive,
-          configured: camera.isConfigured,
-          started: camera.isStarted,
-          ready: camera.isReady,
-          hdrRequested: hdrEnabled,
-          hdrConstraintRequested:
-            Platform.OS !== 'android' && sessionHdr && !!device?.supportsPhotoHDR,
-          sessionHdrEnabled: camera.sessionHdrEnabled,
-          targetResolution: camera.targetResolution,
-          devices: devices.slice(0, 16).map((input) => ({
-            id: diagnosticCameraId(input.id),
-            position: input.position,
-            type: input.type,
-            virtual: input.isVirtualDevice,
-            physical: input.physicalDevices.slice(0, 8).map((member) => ({
-              id: diagnosticCameraId(member.id),
-              type: member.type,
-            })),
-            minZoom: input.minZoom,
-            maxZoom: input.maxZoom,
-            zoomLensSwitchFactors: input.zoomLensSwitchFactors.slice(0, 8),
-            supportsPhotoHDR: input.supportsPhotoHDR,
+      const snapshot = JSON.stringify({
+        event,
+        errorKind: camera.error?.includes('Camera is not active')
+          ? 'camera-not-active'
+          : 'other-or-none',
+        facing,
+        selectedId: diagnosticCameraId(selectedDeviceId),
+        attempt,
+        retry: retryKey,
+        conservative: conservativeAttempt,
+        active: cameraActive,
+        configured: camera.isConfigured,
+        started: camera.isStarted,
+        ready: camera.isReady,
+        hdrRequested: hdrEnabled,
+        hdrConstraintRequested: shouldRequestPhotoHdr(
+          sessionHdr,
+          conservativeAttempt,
+          device?.supportsPhotoHDR,
+        ),
+        sessionHdrEnabled: camera.sessionHdrEnabled,
+        targetResolution: camera.targetResolution,
+        devices: devices.slice(0, 16).map((input) => ({
+          id: diagnosticCameraId(input.id),
+          position: input.position,
+          type: input.type,
+          virtual: input.isVirtualDevice,
+          physical: input.physicalDevices.slice(0, 8).map((member) => ({
+            id: diagnosticCameraId(member.id),
+            type: member.type,
           })),
-        }),
-      );
+          minZoom: input.minZoom,
+          maxZoom: input.maxZoom,
+          zoomLensSwitchFactors: input.zoomLensSwitchFactors.slice(0, 8),
+          supportsPhotoHDR: input.supportsPhotoHDR,
+        })),
+      });
+      if (nativeDiagnostics) {
+        void nativeDiagnostics.logSessionAsync(snapshot).catch(() => {});
+      } else {
+        console.warn('RawPoseCameraDiagnostic', snapshot);
+      }
     } catch {
       console.warn('RawPoseCameraDiagnostic: capability snapshot unavailable');
     }
@@ -378,8 +385,8 @@ export function CameraScreen({ route, navigation }: CameraScreenProps) {
           }
           hdrSupported={recipe === 'original' && camera.hdrSupport === 'supported'}
           hdrUnavailableReason={
-            Platform.OS === 'android'
-              ? 'Photo HDR capture is not yet verified on Android'
+            Platform.OS === 'android' && camera.hdrSupport === 'unsupported'
+              ? 'JPEG Ultra HDR unavailable; Camera2 scene HDR is unverified'
               : undefined
           }
           onToggleHdr={() => setHdrEnabled((current) => !current)}

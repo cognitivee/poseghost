@@ -19,6 +19,9 @@ class RawPoseCameraDiagnosticsModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RawPoseCameraDiagnostics")
+    AsyncFunction("logSessionAsync") { snapshot: String ->
+      if (snapshot.length <= 8192) Log.i("RawPoseCameraDiagnostic", snapshot)
+    }
     AsyncFunction("logCapabilitiesAsync") {
       try {
         val context = appContext.reactContext ?: throw IllegalStateException("No context")
